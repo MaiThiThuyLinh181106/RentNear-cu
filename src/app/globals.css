@@ -1,21 +1,35 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-be-vietnam);
-  /* Màu thương hiệu: hồng pastel – trắng */
-  --color-brand-50: #fff0f6;
-  --color-brand-100: #ffdeeb;
-  --color-brand-200: #fbc4d9;
-  --color-brand-500: #f08cb3;
-  --color-brand-600: #d95c8c;
-  --color-brand-700: #a3335f;
+  /* Chữ: Inter cho nội dung, Be Vietnam Pro cho tiêu đề (đều hỗ trợ đủ dấu tiếng Việt) */
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-be-vietnam);
+  /* Màu thương hiệu: xanh lục lam (cyan) */
+  --color-brand-50: #ecfeff; /* rgb(236, 254, 255) */
+  --color-brand-100: #cffafe; /* rgb(207, 250, 254) */
+  --color-brand-200: #a5f3fc; /* rgb(165, 243, 252) */
+  --color-brand-300: #67e8f9; /* rgb(103, 232, 249) */
+  --color-brand-400: #22d3ee; /* rgb(34, 211, 238) */
+  --color-brand-500: #06b6d4; /* rgb(6, 182, 212) */
+  --color-brand-600: #0891b2; /* rgb(8, 145, 178) */
+  --color-brand-700: #0e7490; /* rgb(14, 116, 144) */
+  --color-brand-800: #155e75; /* rgb(21, 94, 117) */
+  --color-brand-900: #164e63; /* rgb(22, 78, 99) */
+  --color-ink: #0f172a;
 }
 
 html,
 body {
-  background: #fbe4ee;
-  color: #111827;
+  background: radial-gradient(1200px 600px at 50% -10%, #cffafe 0%, #f1f5f9 55%) fixed, #f1f5f9;
+  color: #0f172a;
   -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 /* Ẩn thanh cuộn ngang của các dải thẻ trượt */
@@ -67,4 +81,44 @@ body {
 }
 .animate-pop-in {
   animation: pop-in 0.4s ease-out both;
+}
+
+/* Ghim trạm và chấm vị trí trên bản đồ */
+.rn-pin {
+  display: flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: #ffffff;
+  border: 3px solid #0891b2;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.25);
+  transition: transform 0.15s;
+}
+.rn-pin > span {
+  transform: rotate(45deg);
+  font: 700 13px var(--font-display), sans-serif;
+  color: #0e7490;
+}
+.rn-pin-active {
+  background: #0e7490;
+  border-color: #ffffff;
+  transform: rotate(-45deg) scale(1.15);
+}
+.rn-pin-active > span {
+  color: #ffffff;
+}
+.rn-user-dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25);
+}
+.leaflet-container {
+  font-family: var(--font-inter), sans-serif;
 }

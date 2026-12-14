@@ -4,7 +4,7 @@
  */
 
 import { getItem, type LockerSize } from "./catalog";
-import { activeOrders, type DemoState, type Order } from "./demo-store";
+import { activeOrders, orderStationId, type DemoState, type Order } from "./demo-store";
 import { initialLockers } from "./lockers";
 
 export type SlotStatus = "stocked" | "waiting" | "out" | "empty";
@@ -25,9 +25,12 @@ export const SLOT_LABEL: Record<SlotStatus, string> = {
 };
 
 /** Trạng thái từng ngăn: đồ còn trong tủ, đã thanh toán chờ lấy, hay đang ở nhà khách. */
-export function stationSlots(s: DemoState): StationSlot[] {
+export function stationSlots(s: DemoState, stationId: string = s.stationId): StationSlot[] {
   const byLocker = new Map<number, Order>();
-  for (const o of activeOrders(s)) for (const l of o.lines) byLocker.set(l.lockerId, o);
+  for (const o of activeOrders(s)) {
+    if (orderStationId(o) !== stationId) continue;
+    for (const l of o.lines) byLocker.set(l.lockerId, o);
+  }
 
   return initialLockers().map((l) => {
     const order = byLocker.get(l.id) ?? null;
@@ -43,4 +46,18 @@ export function slotItemName(slot: StationSlot) {
 
 export function isOverdue(o: Order, now: number) {
   return o.status === "picked_up" && o.dueAt !== null && o.dueAt < now;
+}
+
+/** Khoảng cách đường chim bay giữa hai điểm, đơn vị km. */
+export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export function formatKm(km: number) {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace(".", ",")} km`;
 }

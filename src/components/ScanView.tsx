@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { formatVND, getItem, STATION } from "@/lib/catalog";
-import { STATUS_LABEL, useDemo, useHydrated, type Order } from "@/lib/demo-store";
+import { useEffect, useState } from "react";
+import { formatVND, getItem, getStation } from "@/lib/catalog";
+import { setStation, STATUS_LABEL, useDemo, useHydrated, type Order } from "@/lib/demo-store";
 import { stationSlots } from "@/lib/station";
 import { LockerFlow } from "./LockerFlow";
 import { RentSheet } from "./RentSheet";
@@ -13,15 +13,21 @@ import { RentSheet } from "./RentSheet";
  * Nếu ngăn đang giữ đồ cho đơn của khách thì mở tủ lấy đồ; nếu khách đang thuê
  * món của ngăn này thì mở tủ trả đồ; còn lại thì cho thuê ngay món trong ngăn.
  */
-export function ScanView({ lockerId }: { lockerId: number }) {
+export function ScanView({ lockerId, stationId }: { lockerId: number; stationId?: string }) {
   const state = useDemo();
   const hydrated = useHydrated();
+  const station = getStation(stationId ?? state.stationId);
+
+  // Quét mã của trạm nào thì trạm đó thành trạm của người dùng (để thuê ngay tại đây).
+  useEffect(() => {
+    if (stationId && hydrated && state.stationId !== stationId) setStation(stationId);
+  }, [stationId, hydrated, state.stationId]);
   const [flow, setFlow] = useState<{ order: Order; mode: "pickup" | "return" } | null>(null);
   const [finished, setFinished] = useState(false);
 
   if (!hydrated) return <div className="flex-1" />;
 
-  const slot = stationSlots(state).find((s) => s.id === lockerId);
+  const slot = stationSlots(state, station.id).find((s) => s.id === lockerId);
   if (!slot) return null;
   const item = slot.itemId ? getItem(slot.itemId) : undefined;
   const order = slot.order;
@@ -29,7 +35,7 @@ export function ScanView({ lockerId }: { lockerId: number }) {
   return (
     <main className="flex flex-1 flex-col gap-4 p-4">
       <section className="rounded-2xl bg-white p-4 text-center shadow-sm">
-        <p className="text-xs text-gray-500">{STATION.name}</p>
+        <p className="text-xs text-slate-500">Trạm {station.name}</p>
         <p className="mt-1 text-3xl font-bold text-brand-700">Ngăn #{slot.id}</p>
         <p className="text-xs text-gray-500">Cỡ {slot.size}</p>
         <p className="mt-3 text-6xl" aria-hidden>

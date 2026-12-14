@@ -2,8 +2,17 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { formatVND, getItem, items, STATION } from "@/lib/catalog";
-import { formatTime, isMember, METHOD_LABEL, STATUS_LABEL, useDemo, useHydrated, type Order } from "@/lib/demo-store";
+import { formatVND, getItem, getStation, items, stations } from "@/lib/catalog";
+import {
+  formatTime,
+  isMember,
+  METHOD_LABEL,
+  orderStationId,
+  STATUS_LABEL,
+  useDemo,
+  useHydrated,
+  type Order,
+} from "@/lib/demo-store";
 import { isOverdue, SLOT_LABEL, slotItemName, stationSlots, type SlotStatus } from "@/lib/station";
 
 const SLOT_STYLE: Record<SlotStatus, string> = {
@@ -29,18 +38,21 @@ export function AdminView() {
   const hydrated = useHydrated();
   const [now] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
   const [filter, setFilter] = useState<"all" | Order["status"]>("all");
+  const [picked, setPicked] = useState<string | null>(null);
 
-  if (!hydrated) return <div className="min-h-dvh bg-gray-100" />;
+  if (!hydrated) return <div className="min-h-dvh bg-slate-100" />;
 
-  const slots = stationSlots(state);
+  const station = getStation(picked ?? state.stationId);
+  const stationOrders = state.orders.filter((o) => orderStationId(o) === station.id);
+  const slots = stationSlots(state, station.id);
   const count = (st: SlotStatus) => slots.filter((s) => s.status === st).length;
-  const live = state.orders.filter((o) => o.status !== "cancelled");
+  const live = stationOrders.filter((o) => o.status !== "cancelled");
   const revenue = live.reduce((n, o) => n + o.rentTotal, 0);
-  const heldDeposit = state.orders
+  const heldDeposit = stationOrders
     .filter((o) => o.status === "paid" || o.status === "picked_up")
     .reduce((n, o) => n + o.depositTotal, 0);
-  const overdue = state.orders.filter((o) => isOverdue(o, now));
-  const orders = filter === "all" ? state.orders : state.orders.filter((o) => o.status === filter);
+  const overdue = stationOrders.filter((o) => isOverdue(o, now));
+  const orders = filter === "all" ? stationOrders : stationOrders.filter((o) => o.status === filter);
 
   // Món được thuê nhiều nhất
   const rentCount = new Map<string, number>();
@@ -48,22 +60,43 @@ export function AdminView() {
   const top = [...rentCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
   return (
-    <div className="min-h-dvh bg-gray-100 p-4 sm:p-6">
+    <div className="min-h-dvh bg-slate-100 p-4 sm:p-6">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm text-gray-500">Bảng điều khiển vận hành · DEMO</p>
-          <h1 className="text-2xl font-bold">{STATION.name}</h1>
-          <p className="text-sm text-gray-600">{STATION.location}</p>
+          <h1 className="text-2xl font-bold">Trạm {station.name}</h1>
+          <p className="text-sm text-slate-600">
+            {station.address} · {station.spot}
+          </p>
         </div>
         <div className="flex gap-2">
           <Link href="/" className="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm">
             ← Về app
           </Link>
-          <Link href="/admin/qr" className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
+          <Link href={`/admin/qr?tram=${station.id}`} className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
             In mã QR cho tủ
           </Link>
         </div>
       </header>
+
+      <nav className="mb-4 flex flex-wrap gap-2">
+        {stations.map((st) => {
+          const n = state.orders.filter((o) => orderStationId(o) === st.id && o.status !== "cancelled").length;
+          return (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => setPicked(st.id)}
+              className={`rounded-full px-4 py-2 text-sm font-medium ring-1 ${
+                st.id === station.id ? "bg-brand-700 text-white ring-brand-700" : "bg-white text-slate-700 ring-slate-200"
+              }`}
+            >
+              {st.name}
+              <span className={`ml-1.5 text-xs ${st.id === station.id ? "text-white/80" : "text-slate-400"}`}>{n} đơn</span>
+            </button>
+          );
+        })}
+      </nav>
 
       <p className="mb-4 rounded-xl bg-brand-50 p-3 text-xs text-brand-700">
         Số liệu lấy từ các đơn thử trên trình duyệt này. Mở trang này ở một tab khác rồi thuê đồ trong app: tủ và danh
@@ -98,7 +131,7 @@ export function AdminView() {
               return (
                 <Link
                   key={slot.id}
-                  href={`/tu/${slot.id}`}
+                  href={`/tram/${station.id}/tu/${slot.id}`}
                   className={`flex flex-col items-center justify-center rounded-lg border-2 p-1 text-center ${SLOT_STYLE[slot.status]} ${
                     slot.size === "L" ? "min-h-24" : slot.size === "M" ? "min-h-18" : "min-h-14"
                   }`}
@@ -132,7 +165,7 @@ export function AdminView() {
                     Đơn {o.code} quá hạn trả từ {o.dueAt ? formatTime(o.dueAt) : ""}. Nhắc khách qua Zalo OA.
                   </li>
                 ))}
-                {state.orders
+                {stationOrders
                   .filter((o) => o.status === "paid")
                   .map((o) => (
                     <li key={o.id} className="rounded-lg bg-amber-50 p-2 text-amber-900">
@@ -168,7 +201,7 @@ export function AdminView() {
 
       <section className="mt-4 rounded-2xl bg-white p-4 shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Đơn thuê ({state.orders.length})</h2>
+          <h2 className="font-semibold">Đơn thuê tại trạm ({stationOrders.length})</h2>
           <div className="flex flex-wrap gap-1 text-xs">
             {(["all", "paid", "picked_up", "returned", "cancelled"] as const).map((f) => (
               <button
