@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-be-vietnam);
+  /* Màu thương hiệu: xanh lá – trắng (theo báo cáo mục 8.4) */
+  --color-brand-50: #ecfdf3;
+  --color-brand-100: #d1fadf;
+  --color-brand-500: #16a34a;
+  --color-brand-600: #15803d;
+  --color-brand-700: #166534;
+}
+
+html,
+body {
+  background: #e5e7eb;
+  color: #111827;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Ẩn thanh cuộn ngang của các dải thẻ trượt */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
