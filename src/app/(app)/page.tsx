@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntroGuide } from "@/components/IntroGuide";
 import { ItemCard } from "@/components/ItemCard";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { PromoBanner } from "@/components/PromoBanner";
@@ -10,6 +11,7 @@ export default function HomePage() {
   return (
     <>
       <MiniAppHeader title="RentNear" />
+      <IntroGuide />
 
       <main className="flex flex-col gap-5 pb-6">
         {/* Trạm hiện tại */}
