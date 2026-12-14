@@ -2,17 +2,18 @@
 
 @theme inline {
   --font-sans: var(--font-be-vietnam);
-  /* Màu thương hiệu: xanh lá – trắng (theo báo cáo mục 8.4) */
-  --color-brand-50: #ecfdf3;
-  --color-brand-100: #d1fadf;
-  --color-brand-500: #16a34a;
-  --color-brand-600: #15803d;
-  --color-brand-700: #166534;
+  /* Màu thương hiệu: hồng pastel – trắng */
+  --color-brand-50: #fff0f6;
+  --color-brand-100: #ffdeeb;
+  --color-brand-200: #fbc4d9;
+  --color-brand-500: #f08cb3;
+  --color-brand-600: #d95c8c;
+  --color-brand-700: #a3335f;
 }
 
 html,
 body {
-  background: #e5e7eb;
+  background: #fbe4ee;
   color: #111827;
   -webkit-tap-highlight-color: transparent;
 }

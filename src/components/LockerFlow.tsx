@@ -66,7 +66,7 @@ export function LockerFlow({ order, mode, onClose }: { order: Order; mode: Mode;
             <span className="absolute bottom-3 left-3 size-10 rounded-bl-2xl border-b-4 border-l-4 border-brand-500" />
             <span className="absolute bottom-3 right-3 size-10 rounded-br-2xl border-b-4 border-r-4 border-brand-500" />
             {step === "scan" ? (
-              <span className="animate-scan-line absolute inset-x-6 h-0.5 bg-brand-500 shadow-[0_0_12px_2px_rgba(22,163,74,0.8)]" />
+              <span className="animate-scan-line absolute inset-x-6 h-0.5 bg-brand-500 shadow-[0_0_12px_2px_rgba(240,140,179,0.9)]" />
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 text-sm">
                 <span className="size-8 animate-spin rounded-full border-4 border-white/30 border-t-white" />
