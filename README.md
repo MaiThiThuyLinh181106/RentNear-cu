@@ -5,6 +5,8 @@ Thiết kế cho điện thoại; trên máy tính hiển thị trong khung rộ
 
 - **🔗 Dùng thử:** https://rentnear-umber.vercel.app
 - **🛠️ Trang quản trị trạm:** https://rentnear-umber.vercel.app/admin
+- **🖨️ In mã QR cho tủ:** https://rentnear-umber.vercel.app/admin/qr
+- **📱 Mã QR mở link dùng thử (chèn vào slide):** [`public/qr/rentnear-qr.png`](public/qr/rentnear-qr.png) (hồng) và [`public/qr/rentnear-qr-den.png`](public/qr/rentnear-qr-den.png) (đen)
 
 > **Bản demo:** không có thanh toán thật. Ví, tiền cọc và giao dịch ZaloPay/MoMo đều là giả lập.
 
