@@ -3,16 +3,26 @@ import { formatVND, type Item } from "@/lib/catalog";
 
 export function ItemCard({ item }: { item: Item }) {
   return (
-    <Link href={`/item/${item.id}`} className="flex flex-col rounded-2xl border border-gray-100 bg-white p-3 shadow-sm active:scale-[0.98]">
-      <div className="mb-2 flex aspect-square items-center justify-center rounded-xl bg-brand-50 text-5xl" aria-hidden>
+    <Link
+      href={`/item/${item.id}`}
+      className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 transition active:scale-[0.98]"
+    >
+      <div className="relative flex aspect-[5/4] items-center justify-center bg-gradient-to-br from-brand-50 to-brand-100 text-5xl" aria-hidden>
         {item.emoji}
+        {item.tier === "cao-cap" ? (
+          <span className="absolute left-2 top-2 rounded-full bg-amber-400/95 px-2 py-0.5 text-[10px] font-semibold text-amber-950">
+            Cao cấp
+          </span>
+        ) : null}
       </div>
-      <p className="line-clamp-2 min-h-10 text-sm font-medium leading-5">{item.name}</p>
-      <p className="mt-1 text-sm font-semibold text-brand-600">
-        {formatVND(item.pricePerDay)}
-        <span className="font-normal text-gray-500">/ngày</span>
-      </p>
-      {item.tier === "cao-cap" ? <span className="mt-1 w-fit rounded bg-amber-100 px-1.5 text-[10px] text-amber-800">Cao cấp</span> : null}
+      <div className="flex flex-1 flex-col p-3">
+        <p className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-ink">{item.name}</p>
+        <p className="mt-1.5 text-[15px] font-bold text-brand-700">
+          {formatVND(item.pricePerDay)}
+          <span className="text-xs font-normal text-slate-500"> /ngày</span>
+        </p>
+        <p className="text-[11px] text-slate-500">Cọc {formatVND(item.deposit)}</p>
+      </div>
     </Link>
   );
 }

@@ -5,7 +5,7 @@
  */
 
 import { useSyncExternalStore } from "react";
-import { getItem, MEMBERSHIP } from "./catalog";
+import { getItem, getStation, MEMBERSHIP, stations } from "./catalog";
 import { initialLockers } from "./lockers";
 import { quote, type Quote } from "./pricing";
 
@@ -18,6 +18,8 @@ export type OrderLine = { itemId: string; lockerId: number; price: number; depos
 
 export type Order = {
   id: string;
+  /** Trạm nơi đặt đơn. Đơn cũ không có trường này thuộc trạm đầu tiên. */
+  stationId?: string;
   code: string;
   createdAt: number;
   days: number;
@@ -58,6 +60,8 @@ export type DemoState = {
   txs: Tx[];
   draft: Draft | null;
   seenIntro: boolean;
+  /** Trạm người dùng đang chọn (gần nhà nhất). */
+  stationId: string;
 };
 
 export const START_BALANCE = 2_000_000;
@@ -80,6 +84,7 @@ function initialState(): DemoState {
     txs: [],
     draft: null,
     seenIntro: false,
+    stationId: stations[0].id,
   };
 }
 
@@ -176,11 +181,26 @@ export function activeOrders(s: DemoState) {
   return s.orders.filter((o) => o.status === "paid" || o.status === "picked_up");
 }
 
-/** Số chiếc còn có thể thuê tại trạm (theo các đơn của chính người xem). */
-export function available(s: DemoState, itemId: string) {
+export function orderStationId(o: Order) {
+  return o.stationId ?? stations[0].id;
+}
+
+/** Trạm người dùng đang chọn. */
+export function currentStation(s: DemoState) {
+  return getStation(s.stationId);
+}
+
+export function setStation(stationId: string) {
+  update((s) => ({ ...s, stationId: getStation(stationId).id }));
+}
+
+/** Số chiếc còn có thể thuê tại một trạm (mặc định trạm đang chọn), theo các đơn của chính người xem. */
+export function available(s: DemoState, itemId: string, stationId: string = s.stationId) {
   const item = getItem(itemId);
   if (!item) return 0;
-  const busy = activeOrders(s).reduce((n, o) => n + o.lines.filter((l) => l.itemId === itemId).length, 0);
+  const busy = activeOrders(s)
+    .filter((o) => orderStationId(o) === stationId)
+    .reduce((n, o) => n + o.lines.filter((l) => l.itemId === itemId).length, 0);
   return Math.max(0, item.stock - busy);
 }
 
@@ -234,7 +254,11 @@ export function checkout(method: PayMethod): PayResult {
   }
 
   // Chọn ngăn tủ đang chứa món đồ và chưa thuộc đơn nào đang hoạt động
-  const busyLockers = new Set(activeOrders(s).flatMap((o) => o.lines.map((l) => l.lockerId)));
+  const busyLockers = new Set(
+    activeOrders(s)
+      .filter((o) => orderStationId(o) === s.stationId)
+      .flatMap((o) => o.lines.map((l) => l.lockerId)),
+  );
   const lockers = initialLockers();
   const lines: OrderLine[] = [];
   for (const line of q.lines) {
@@ -246,6 +270,7 @@ export function checkout(method: PayMethod): PayResult {
 
   const order: Order = {
     id: uid(),
+    stationId: s.stationId,
     code: orderCode(),
     createdAt: now,
     days: q.days,

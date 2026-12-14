@@ -4,11 +4,34 @@ Web app mô phỏng Mini App của RentNear: xem đồ, đặt thuê, thanh toá
 Thiết kế cho điện thoại; trên máy tính hiển thị trong khung rộng bằng điện thoại.
 
 - **🔗 Dùng thử:** https://rentnear-umber.vercel.app
+- **🗺️ Tìm tủ gần bạn (bản đồ 4 trạm):** https://rentnear-umber.vercel.app/tram
 - **🛠️ Trang quản trị trạm:** https://rentnear-umber.vercel.app/admin
 - **🖨️ In mã QR cho tủ:** https://rentnear-umber.vercel.app/admin/qr
-- **📱 Mã QR mở link dùng thử (chèn vào slide):** [`public/qr/rentnear-qr.png`](public/qr/rentnear-qr.png) (hồng) và [`public/qr/rentnear-qr-den.png`](public/qr/rentnear-qr-den.png) (đen)
+- **📱 Mã QR mở link dùng thử (chèn vào slide):** [`public/qr/rentnear-qr.png`](public/qr/rentnear-qr.png) (xanh cyan đậm) và [`public/qr/rentnear-qr-den.png`](public/qr/rentnear-qr-den.png) (đen)
 
 > **Bản demo:** không có thanh toán thật. Ví, tiền cọc và giao dịch ZaloPay/MoMo đều là giả lập.
+
+## 4 trạm tủ ở Hà Nội
+
+| Trạm | Trang của trạm |
+| --- | --- |
+| B1–B6 Nguyễn Cơ Thạch | `/tram/b1-b6` |
+| Royal City | `/tram/royal-city` |
+| Times City | `/tram/times-city` |
+| Goldmark City | `/tram/goldmark-city` |
+
+Mỗi trạm có 40 ngăn, đơn thuê và số đồ còn trống được tính riêng theo trạm.
+Mã QR dán trên ngăn mở `/tram/<trạm>/tu/<số ngăn>`.
+Tọa độ và vị trí đặt tủ trong tòa nhà là số liệu mẫu, sửa trong `src/lib/catalog.ts` (mảng `stations`).
+
+Bản đồ dùng Leaflet với nền OpenStreetMap: miễn phí, không cần tài khoản hay API key.
+Nút **Tìm tủ gần tôi** dùng định vị của trình duyệt để xếp các trạm theo khoảng cách.
+
+## Giao diện
+
+- Màu chủ đạo: bảng màu xanh lục lam (Cyan), khai báo trong `src/app/globals.css`
+  (ví dụ `#0e7490` = rgb(14, 116, 144) cho thanh tiêu đề, `#06b6d4` = rgb(6, 182, 212) cho điểm nhấn).
+- Font: Be Vietnam Pro cho tiêu đề, Inter cho nội dung (đều hỗ trợ tiếng Việt).
 
 ## Công nghệ
 
@@ -53,7 +76,9 @@ npm run db:seed   # nạp danh mục đồ + 40 ngăn tủ (chạy lại để r
 src/app/(app)/      các màn hình trong khung điện thoại (trang chủ, danh mục, chi tiết, combo, thanh toán, đơn thuê, ví, tài khoản)
 src/app/admin/      bảng quản trị trạm và tủ
 src/components/     thanh tiêu đề, thanh điều hướng, thẻ món đồ
-src/lib/catalog.ts  danh mục đồ, giá, combo, gói hội viên
+src/lib/catalog.ts  danh mục đồ, giá, combo, gói hội viên, 4 trạm tủ
+src/lib/station.ts  trạng thái từng ngăn tủ, khoảng cách đến trạm
+src/components/StationMap.tsx  bản đồ Leaflet + OpenStreetMap
 src/lib/lockers.ts  cách xếp đồ vào 40 ngăn tủ
 src/lib/pricing.ts  cách tính tiền thuê, ưu đãi (lượt đầu miễn phí, combo, hội viên) và tiền cọc
 src/lib/demo-store.ts  trạng thái demo của từng người xem: ví ảo, đơn thuê, giao dịch

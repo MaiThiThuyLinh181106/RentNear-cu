@@ -27,12 +27,67 @@ export type Item = {
   popular?: boolean;
 };
 
-export const STATION = {
-  name: "Trạm RentNear B1–B6",
-  location: "Khu tiện ích chung, sảnh tòa B3",
-  households: 3000,
-  lockerCount: 40, // 10 ngăn S, 20 ngăn M, 10 ngăn L
+export type Station = {
+  id: string;
+  name: string; // tên khu chung cư
+  address: string;
+  spot: string; // vị trí đặt tủ trong khu
+  lat: number;
+  lng: number;
+  households: number;
+  lockerCount: number;
 };
+
+/**
+ * 4 trạm tủ của bản thử nghiệm ban đầu tại Hà Nội.
+ * Toạ độ là vị trí gần đúng của từng khu, đủ để tính khoảng cách và hiện trên bản đồ.
+ */
+export const stations: Station[] = [
+  {
+    id: "b1-b6",
+    name: "B1–B6 Nguyễn Cơ Thạch",
+    address: "Đường Nguyễn Cơ Thạch, Mỹ Đình, Nam Từ Liêm",
+    spot: "Khu tiện ích chung, sảnh tòa B3",
+    lat: 21.0338,
+    lng: 105.7661,
+    households: 3000,
+    lockerCount: 40,
+  },
+  {
+    id: "royal-city",
+    name: "Royal City",
+    address: "72A Nguyễn Trãi, Thượng Đình, Thanh Xuân",
+    spot: "Tầng hầm B1, cạnh sảnh thang máy tòa R4",
+    lat: 21.00277,
+    lng: 105.81536,
+    households: 4500,
+    lockerCount: 40,
+  },
+  {
+    id: "times-city",
+    name: "Times City",
+    address: "458 Minh Khai, Vĩnh Tuy, Hai Bà Trưng",
+    spot: "Sảnh tòa T5, cạnh quầy lễ tân",
+    lat: 20.9958,
+    lng: 105.868,
+    households: 6000,
+    lockerCount: 40,
+  },
+  {
+    id: "goldmark-city",
+    name: "Goldmark City",
+    address: "136 Hồ Tùng Mậu, Phú Diễn, Bắc Từ Liêm",
+    spot: "Sảnh tòa Ruby 1, gần lối vào siêu thị",
+    lat: 21.0419,
+    lng: 105.7734,
+    households: 4000,
+    lockerCount: 40, // 10 ngăn S, 20 ngăn M, 10 ngăn L
+  },
+];
+
+export function getStation(id: string | null | undefined) {
+  return stations.find((s) => s.id === id) ?? stations[0];
+}
 
 export const MEMBERSHIP = {
   price: 99_000,

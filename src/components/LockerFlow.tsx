@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatVND, getItem, STATION } from "@/lib/catalog";
-import { confirmPickup, confirmReturn, METHOD_LABEL, type Order, type Photo } from "@/lib/demo-store";
+import { formatVND, getItem, getStation } from "@/lib/catalog";
+import { confirmPickup, confirmReturn, METHOD_LABEL, orderStationId, type Order, type Photo } from "@/lib/demo-store";
 import { initialLockers } from "@/lib/lockers";
 import { FullScreen } from "./Overlay";
 
@@ -73,7 +73,7 @@ export function LockerFlow({
       {step === "scan" || step === "verifying" ? (
         <div className="flex flex-1 flex-col items-center px-6 pb-8">
           <p className="mt-2 text-center text-sm text-white/80">
-            Hướng camera vào mã QR dán trên tủ {STATION.name}
+            Hướng camera vào mã QR dán trên tủ RentNear {getStation(orderStationId(order)).name}
           </p>
           <div className="relative mt-6 aspect-square w-full max-w-72 overflow-hidden rounded-3xl bg-gray-800">
             <FakeQr />
@@ -82,7 +82,7 @@ export function LockerFlow({
             <span className="absolute bottom-3 left-3 size-10 rounded-bl-2xl border-b-4 border-l-4 border-brand-500" />
             <span className="absolute bottom-3 right-3 size-10 rounded-br-2xl border-b-4 border-r-4 border-brand-500" />
             {step === "scan" ? (
-              <span className="animate-scan-line absolute inset-x-6 h-0.5 bg-brand-500 shadow-[0_0_12px_2px_rgba(240,140,179,0.9)]" />
+              <span className="animate-scan-line absolute inset-x-6 h-0.5 bg-brand-500 shadow-[0_0_12px_2px_rgba(34,211,238,0.9)]" />
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 text-sm">
                 <span className="size-8 animate-spin rounded-full border-4 border-white/30 border-t-white" />
