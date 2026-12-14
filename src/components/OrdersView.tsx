@@ -14,6 +14,7 @@ import {
 } from "@/lib/demo-store";
 import { getCombo } from "@/lib/pricing";
 import { LockerFlow } from "./LockerFlow";
+import { ItemPhoto } from "@/components/ItemPhoto";
 
 const STATUS_STYLE: Record<Order["status"], string> = {
   paid: "bg-amber-100 text-amber-800",
@@ -93,8 +94,13 @@ function OrderCard({ order, onPickup, onReturn }: { order: Order; onPickup: () =
   return (
     <li className="rounded-2xl bg-white p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-2xl" aria-hidden>
-          {items.map((i) => i?.emoji).join("")}
+        <span className="relative size-12 shrink-0">
+          {items[0] ? <ItemPhoto item={items[0]} size={48} className="size-12 rounded-xl" /> : null}
+          {items.length > 1 ? (
+            <span className="absolute -bottom-1 -right-1 rounded-full bg-brand-700 px-1.5 text-[10px] font-semibold text-white ring-2 ring-white">
+              +{items.length - 1}
+            </span>
+          ) : null}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{title}</p>
@@ -163,7 +169,7 @@ function OrderCard({ order, onPickup, onReturn }: { order: Order; onPickup: () =
 }
 
 function Photos({ order }: { order: Order }) {
-  const emoji = getItem(order.lines[0].itemId)?.emoji;
+  const first = getItem(order.lines[0].itemId);
   const shots = [
     { label: "Lúc nhận", photo: order.pickupPhoto },
     { label: "Lúc trả", photo: order.returnPhoto },
@@ -173,9 +179,7 @@ function Photos({ order }: { order: Order }) {
       {shots.map((s) => (
         <figure key={s.label} className="text-center text-[10px] text-gray-500">
           {s.photo === "sample" ? (
-            <span className="flex size-14 items-center justify-center rounded-lg bg-gray-100 text-2xl" aria-hidden>
-              {emoji}
-            </span>
+            first ? <ItemPhoto item={first} size={56} className="size-14 rounded-lg" /> : null
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={s.photo!} alt={`Ảnh ${s.label.toLowerCase()}`} className="size-14 rounded-lg object-cover" />

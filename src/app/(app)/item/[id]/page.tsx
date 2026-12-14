@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { RentSheet } from "@/components/RentSheet";
 import { formatVND, getCategory, getItem, items, MEMBERSHIP, rentalsToBreakEven } from "@/lib/catalog";
+import { ItemPhoto } from "@/components/ItemPhoto";
 
 export function generateStaticParams() {
   return items.map((i) => ({ id: i.id }));
@@ -20,8 +21,11 @@ export default async function ItemPage({ params }: PageProps<"/item/[id]">) {
       <MiniAppHeader title={item.name} backHref={`/c/${category.slug}`} />
 
       <main className="flex flex-1 flex-col">
-        <div className="flex aspect-[4/3] items-center justify-center bg-brand-50 text-8xl" aria-hidden>
-          {item.emoji}
+        <div className="relative aspect-[4/3] overflow-hidden bg-brand-50">
+          <ItemPhoto item={item} size={430} ratio={4 / 3} eager className="size-full" />
+          <span className="absolute bottom-2 right-2 rounded-full bg-black/40 px-2 py-0.5 text-[10px] text-white">
+            Ảnh minh hoạ · {item.photo.by} / Unsplash
+          </span>
         </div>
 
         <section className="flex flex-col gap-1 bg-white p-4">

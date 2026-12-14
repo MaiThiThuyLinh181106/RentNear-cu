@@ -5,6 +5,7 @@ import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { PromoBanner } from "@/components/PromoBanner";
 import { StationHero } from "@/components/StationHero";
 import { categories, combos, formatVND, getItem, items } from "@/lib/catalog";
+import { ItemPhoto } from "@/components/ItemPhoto";
 
 export default function HomePage() {
   const popular = items.filter((i) => i.popular);
@@ -18,7 +19,7 @@ export default function HomePage() {
         <StationHero />
 
         {/* 3 bước thuê, nổi lên trên phần đầu trang */}
-        <section className="-mt-14 px-4">
+        <section className="relative z-10 -mt-14 px-4">
           <div className="grid grid-cols-3 gap-2 rounded-2xl bg-white p-3 shadow-lg shadow-brand-900/10 ring-1 ring-slate-100">
             <Step n={1} label="Chọn đồ và thanh toán" />
             <Step n={2} label="Quét QR trên tủ" />
@@ -59,9 +60,11 @@ export default function HomePage() {
                   href={`/combo/${combo.id}`}
                   className="w-64 shrink-0 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 active:scale-[0.98]"
                 >
-                  <p className="flex h-16 items-center rounded-xl bg-gradient-to-br from-brand-50 to-brand-100 px-3 text-3xl" aria-hidden>
-                    {comboItems.map((i) => i.emoji).join(" ")}
-                  </p>
+                  <div className="flex h-24 gap-0.5 overflow-hidden rounded-xl">
+                    {comboItems.map((i) => (
+                      <ItemPhoto key={i.id} item={i} size={240 / comboItems.length} ratio={(240 / comboItems.length) / 96} className="h-full min-w-0 flex-1" />
+                    ))}
+                  </div>
                   <p className="mt-2 font-semibold">{combo.name}</p>
                   <p className="text-xs text-slate-500">{combo.tagline}</p>
                   <p className="mt-2 text-sm">

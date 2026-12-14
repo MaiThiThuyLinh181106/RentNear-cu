@@ -33,6 +33,12 @@ Nút **Tìm tủ gần tôi** dùng định vị của trình duyệt để xế
   (ví dụ `#0e7490` = rgb(14, 116, 144) cho thanh tiêu đề, `#06b6d4` = rgb(6, 182, 212) cho điểm nhấn).
 - Font: Be Vietnam Pro cho tiêu đề, Inter cho nội dung (đều hỗ trợ tiếng Việt).
 
+## Ảnh sản phẩm
+
+Ảnh món đồ lấy từ [Unsplash](https://unsplash.com/license) (dùng miễn phí, kể cả mục đích thương mại, không bắt buộc ghi nguồn).
+Ảnh được tải thẳng từ máy chủ ảnh của Unsplash theo đúng cỡ cần hiển thị.
+Mã ảnh và tên tác giả nằm ở trường `photo` của từng món trong `src/lib/catalog.ts`; muốn đổi ảnh thì thay mã ảnh ở đó.
+
 ## Công nghệ
 
 - Next.js (App Router) + TypeScript + Tailwind CSS, deploy trên **Vercel**

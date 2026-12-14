@@ -7,6 +7,7 @@ import { setStation, STATUS_LABEL, useDemo, useHydrated, type Order } from "@/li
 import { stationSlots } from "@/lib/station";
 import { LockerFlow } from "./LockerFlow";
 import { RentSheet } from "./RentSheet";
+import { ItemPhoto } from "@/components/ItemPhoto";
 
 /**
  * Bước 5: màn hình khi khách quét mã QR in trên một ngăn tủ.
@@ -38,9 +39,13 @@ export function ScanView({ lockerId, stationId }: { lockerId: number; stationId?
         <p className="text-xs text-slate-500">Trạm {station.name}</p>
         <p className="mt-1 text-3xl font-bold text-brand-700">Ngăn #{slot.id}</p>
         <p className="text-xs text-gray-500">Cỡ {slot.size}</p>
-        <p className="mt-3 text-6xl" aria-hidden>
-          {item?.emoji ?? "🗄️"}
-        </p>
+        {item ? (
+          <ItemPhoto item={item} size={160} eager className="mx-auto mt-3 size-40 rounded-2xl" />
+        ) : (
+          <p className="mt-3 text-6xl" aria-hidden>
+            🗄️
+          </p>
+        )}
         <p className="mt-2 font-semibold">{item?.name ?? "Ngăn đang trống"}</p>
       </section>
 

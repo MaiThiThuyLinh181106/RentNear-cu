@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { formatVND } from "@/lib/catalog";
 import { available, quoteFor, setDraft, useDemo, useHydrated } from "@/lib/demo-store";
 import { MAX_DAYS } from "@/lib/pricing";
+import { ItemPhoto } from "@/components/ItemPhoto";
 
 /**
  * Nút "Thuê ngay" + bảng chọn số ngày và xem giá (bước 1 của quy trình thuê).
@@ -74,9 +75,7 @@ export function RentSheet({ itemIds, comboId = null }: { itemIds: string[]; comb
             <ul className="mt-4 divide-y divide-gray-100 rounded-2xl bg-gray-50 px-3">
               {q.lines.map((line) => (
                 <li key={line.item.id} className="flex items-center gap-3 py-3">
-                  <span className="text-2xl" aria-hidden>
-                    {line.item.emoji}
-                  </span>
+                  <ItemPhoto item={line.item} size={44} className="size-11 shrink-0 rounded-lg" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{line.item.name}</p>
                     <p className="text-xs text-gray-500">

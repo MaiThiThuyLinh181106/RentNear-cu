@@ -5,6 +5,7 @@ import { formatVND, getItem, getStation } from "@/lib/catalog";
 import { confirmPickup, confirmReturn, METHOD_LABEL, orderStationId, type Order, type Photo } from "@/lib/demo-store";
 import { initialLockers } from "@/lib/lockers";
 import { FullScreen } from "./Overlay";
+import { ItemPhoto } from "@/components/ItemPhoto";
 
 type Mode = "pickup" | "return";
 type Step = "scan" | "verifying" | "open" | "photo" | "closing" | "done";
@@ -126,9 +127,7 @@ export function LockerFlow({
             {photo ? (
               <div className="mt-3 flex items-center gap-3">
                 {photo === "sample" ? (
-                  <span className="flex size-16 items-center justify-center rounded-xl bg-gray-100 text-3xl" aria-hidden>
-                    {getItem(order.lines[0].itemId)?.emoji}
-                  </span>
+                  <ItemPhoto item={getItem(order.lines[0].itemId)!} size={64} className="size-16 rounded-xl" />
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={photo} alt="Ảnh tình trạng đồ" className="size-16 rounded-xl object-cover" />
