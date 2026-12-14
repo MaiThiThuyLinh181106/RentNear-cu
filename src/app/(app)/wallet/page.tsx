@@ -1,5 +1,11 @@
-import { ComingSoon } from "@/components/ComingSoon";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { WalletView } from "@/components/WalletView";
 
 export default function WalletPage() {
-  return <ComingSoon title="Ví RentNear" emoji="💳" text="Ví tiền ảo cho demo: thanh toán, tạm giữ cọc và hoàn cọc." />;
+  return (
+    <>
+      <MiniAppHeader title="Ví RentNear" />
+      <WalletView />
+    </>
+  );
 }

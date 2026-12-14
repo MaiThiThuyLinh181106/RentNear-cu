@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { RentSheet } from "@/components/RentSheet";
 import { formatVND, getCategory, getItem, items, MEMBERSHIP, rentalsToBreakEven } from "@/lib/catalog";
 
 export function generateStaticParams() {
@@ -72,14 +73,7 @@ export default async function ItemPage({ params }: PageProps<"/item/[id]">) {
         </section>
 
         <div className="sticky bottom-[57px] mt-auto border-t border-gray-200 bg-white p-3">
-          {/* Quy trình đặt thuê – thanh toán sẽ làm ở bước tiếp theo */}
-          <button
-            type="button"
-            disabled
-            className="w-full rounded-full bg-brand-600 py-3 font-semibold text-white disabled:opacity-60"
-          >
-            Thuê ngay (sắp có)
-          </button>
+          <RentSheet itemIds={[item.id]} />
         </div>
       </main>
     </>

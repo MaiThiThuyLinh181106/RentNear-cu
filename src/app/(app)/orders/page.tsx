@@ -1,5 +1,11 @@
-import { ComingSoon } from "@/components/ComingSoon";
+import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { OrdersView } from "@/components/OrdersView";
 
 export default function OrdersPage() {
-  return <ComingSoon title="Đơn thuê" emoji="📦" text="Đơn thuê, mã mở tủ và nút trả đồ sẽ hiện ở đây." />;
+  return (
+    <>
+      <MiniAppHeader title="Đơn thuê" />
+      <OrdersView />
+    </>
+  );
 }
