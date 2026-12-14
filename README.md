@@ -3,6 +3,9 @@
 Web app mô phỏng Mini App của RentNear: xem đồ, đặt thuê, thanh toán (giả lập), quét QR mở tủ, trả đồ và hoàn cọc.
 Thiết kế cho điện thoại; trên máy tính hiển thị trong khung rộng bằng điện thoại.
 
+- **🔗 Dùng thử:** https://rentnear-umber.vercel.app
+- **🛠️ Trang quản trị trạm:** https://rentnear-umber.vercel.app/admin
+
 > **Bản demo:** không có thanh toán thật. Ví, tiền cọc và giao dịch ZaloPay/MoMo đều là giả lập.
 
 ## Công nghệ
