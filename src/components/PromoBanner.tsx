@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { formatVND, getItem, MEMBERSHIP } from "@/lib/catalog";
 import { activeOrders, useDemo, useHydrated } from "@/lib/demo-store";
+import { ItemPhoto } from "./ItemPhoto";
 
 /** Dải thông báo ở trang chủ: đơn đang chờ lấy, lượt thuê miễn phí hoặc gói hội viên. */
 export function PromoBanner() {
@@ -12,17 +13,20 @@ export function PromoBanner() {
 
   if (pending.length > 0) {
     const o = pending[0];
-    const names = o.lines.map((l) => getItem(l.itemId)?.emoji).join(" ");
+    const first = getItem(o.lines[0].itemId);
     return (
-      <Link href="/orders" className="block rounded-2xl border border-brand-500 bg-brand-50 p-4">
-        <p className="font-semibold text-brand-700">
-          {names} {o.status === "paid" ? "Đồ đang chờ bạn ở tủ" : "Bạn đang thuê đồ"}
-        </p>
-        <p className="mt-1 text-sm text-brand-700/80">
-          {o.status === "paid"
-            ? `Đơn ${o.code} · ngăn #${o.lines.map((l) => l.lockerId).join(", #")}. Bấm để quét QR mở tủ.`
-            : `Đơn ${o.code}. Bấm để xem hạn trả và trả đồ.`}
-        </p>
+      <Link href="/orders" className="flex items-center gap-3 rounded-2xl border border-brand-500 bg-brand-50 p-3">
+        {first ? <ItemPhoto item={first} size={56} className="size-14 shrink-0 rounded-xl" /> : null}
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-brand-700">
+            {o.status === "paid" ? "Đồ đang chờ bạn ở tủ" : "Bạn đang thuê đồ"}
+          </span>
+          <span className="mt-0.5 block text-sm text-brand-700/80">
+            {o.status === "paid"
+              ? `Đơn ${o.code} · ngăn #${o.lines.map((l) => l.lockerId).join(", #")}. Bấm để quét QR mở tủ.`
+              : `Đơn ${o.code}. Bấm để xem hạn trả và trả đồ.`}
+          </span>
+        </span>
       </Link>
     );
   }

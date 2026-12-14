@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatVND, type Item } from "@/lib/catalog";
+import { ItemPhoto } from "@/components/ItemPhoto";
 
 export function ItemCard({ item }: { item: Item }) {
   return (
@@ -7,8 +8,8 @@ export function ItemCard({ item }: { item: Item }) {
       href={`/item/${item.id}`}
       className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 transition active:scale-[0.98]"
     >
-      <div className="relative flex aspect-[5/4] items-center justify-center bg-gradient-to-br from-brand-50 to-brand-100 text-5xl" aria-hidden>
-        {item.emoji}
+      <div className="relative aspect-[5/4] overflow-hidden bg-brand-50">
+        <ItemPhoto item={item} size={180} ratio={5 / 4} className="size-full transition duration-300 group-hover:scale-105" />
         {item.tier === "cao-cap" ? (
           <span className="absolute left-2 top-2 rounded-full bg-amber-400/95 px-2 py-0.5 text-[10px] font-semibold text-amber-950">
             Cao cấp

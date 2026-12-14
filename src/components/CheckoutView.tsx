@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { formatVND, getItem } from "@/lib/catalog";
+import { formatVND, getItem, getStation } from "@/lib/catalog";
 import {
   checkout,
+  currentStation,
   METHOD_LABEL,
+  orderStationId,
   quoteFor,
   useDemo,
   useHydrated,
@@ -15,6 +17,7 @@ import {
 } from "@/lib/demo-store";
 import { getCombo } from "@/lib/pricing";
 import { FullScreen } from "./Overlay";
+import { ItemPhoto } from "@/components/ItemPhoto";
 
 const METHODS: { id: PayMethod; label: string; hint: string; color: string; letter: string }[] = [
   { id: "zalopay", label: "ZaloPay", hint: "Thanh toán 1 chạm (giả lập)", color: "bg-blue-600", letter: "Z" },
@@ -87,14 +90,12 @@ export function CheckoutView() {
       <section className="bg-white p-4">
         <h2 className="mb-1 font-semibold">{combo ? combo.name : "Đồ thuê"}</h2>
         <p className="mb-3 text-xs text-gray-500">
-          {q.days} ngày · lấy tại Trạm RentNear B1–B6 · ngăn cỡ {lockerSizes}
+          {q.days} ngày · lấy tại trạm {currentStation(state).name} · ngăn cỡ {lockerSizes}
         </p>
         <ul className="divide-y divide-gray-100">
           {q.lines.map((line) => (
             <li key={line.item.id} className="flex items-center gap-3 py-2">
-              <span className="text-2xl" aria-hidden>
-                {line.item.emoji}
-              </span>
+              <ItemPhoto item={line.item} size={44} className="size-11 shrink-0 rounded-lg" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{line.item.name}</p>
                 <p className="text-xs text-gray-500">{line.notes.join(" · ") || `${formatVND(line.item.pricePerDay)}/ngày`}</p>
@@ -278,9 +279,7 @@ function Success({ order }: { order: Order }) {
             const item = getItem(l.itemId);
             return (
               <li key={l.lockerId} className="flex items-center gap-3">
-                <span className="text-2xl" aria-hidden>
-                  {item?.emoji}
-                </span>
+                {item ? <ItemPhoto item={item} size={40} className="size-10 shrink-0 rounded-lg" /> : null}
                 <span className="flex-1 text-sm">{item?.name}</span>
                 <span className="rounded-lg bg-brand-50 px-2 py-1 text-sm font-semibold text-brand-700">Ngăn #{l.lockerId}</span>
               </li>
@@ -288,7 +287,7 @@ function Success({ order }: { order: Order }) {
           })}
         </ul>
         <p className="mt-3 text-xs text-gray-500">
-          Đi bộ ra Trạm RentNear B1–B6 (sảnh tòa B3), quét mã QR trên tủ để mở đúng ngăn.
+          Đi ra trạm {getStation(orderStationId(order)).name} ({getStation(orderStationId(order)).spot.toLowerCase()}), quét mã QR trên tủ để mở đúng ngăn.
         </p>
       </div>
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
 import { RentSheet } from "@/components/RentSheet";
 import { combos, formatVND, getItem } from "@/lib/catalog";
+import { ItemPhoto } from "@/components/ItemPhoto";
 
 export function generateStaticParams() {
   return combos.map((c) => ({ id: c.id }));
@@ -23,9 +24,9 @@ export default async function ComboPage({ params }: PageProps<"/combo/[id]">) {
       <MiniAppHeader title={combo.name} backHref="/" />
 
       <main className="flex flex-1 flex-col">
-        <div className="flex aspect-[4/3] items-center justify-center gap-2 bg-brand-50 text-7xl" aria-hidden>
+        <div className={`grid aspect-[4/3] gap-0.5 overflow-hidden bg-white ${comboItems.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
           {comboItems.map((i) => (
-            <span key={i.id}>{i.emoji}</span>
+            <ItemPhoto key={i.id} item={i} size={430 / comboItems.length} ratio={(4 / 3) / comboItems.length} eager className="size-full" />
           ))}
         </div>
 
@@ -47,9 +48,7 @@ export default async function ComboPage({ params }: PageProps<"/combo/[id]">) {
             {comboItems.map((i) => (
               <li key={i.id}>
                 <Link href={`/item/${i.id}`} className="flex items-center gap-3 py-3">
-                  <span className="text-3xl" aria-hidden>
-                    {i.emoji}
-                  </span>
+                  <ItemPhoto item={i} size={48} className="size-12 shrink-0 rounded-xl" />
                   <span className="flex-1 text-sm font-medium">{i.name}</span>
                   <span className="text-sm text-gray-500">{formatVND(i.pricePerDay)}/ngày</span>
                 </Link>
