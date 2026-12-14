@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ItemCard } from "@/components/ItemCard";
 import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { PromoBanner } from "@/components/PromoBanner";
 import { categories, combos, formatVND, getItem, items, STATION } from "@/lib/catalog";
 
 export default function HomePage() {
@@ -27,12 +28,9 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Ưu đãi */}
+        {/* Ưu đãi: đổi theo trạng thái demo của người xem */}
         <section className="px-4">
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-            <p className="font-semibold text-amber-900">🎁 Lượt thuê đầu tiên miễn phí</p>
-            <p className="mt-1 text-sm text-amber-800">Áp dụng tự động cho đơn đầu tiên của bạn.</p>
-          </div>
+          <PromoBanner />
         </section>
 
         {/* Danh mục */}
@@ -58,7 +56,11 @@ export default function HomePage() {
               const comboItems = combo.itemIds.map((id) => getItem(id)!);
               const full = comboItems.reduce((sum, i) => sum + i.pricePerDay, 0);
               return (
-                <div key={combo.id} className="w-64 shrink-0 rounded-2xl bg-white p-4 shadow-sm">
+                <Link
+                  key={combo.id}
+                  href={`/combo/${combo.id}`}
+                  className="w-64 shrink-0 rounded-2xl bg-white p-4 shadow-sm active:scale-[0.98]"
+                >
                   <p className="text-3xl" aria-hidden>
                     {comboItems.map((i) => i.emoji).join(" ")}
                   </p>
@@ -68,7 +70,7 @@ export default function HomePage() {
                     <span className="font-semibold text-brand-600">{formatVND(Math.round(full * (1 - combo.discount)))}</span>{" "}
                     <span className="text-gray-400 line-through">{formatVND(full)}</span>
                   </p>
-                </div>
+                </Link>
               );
             })}
           </div>

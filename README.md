@@ -24,6 +24,9 @@ Mở http://localhost:3000 (giao diện người dùng) và http://localhost:300
 
 Chưa có database thì app vẫn chạy bằng dữ liệu mẫu trong `src/lib/catalog.ts`.
 
+Ví, đơn thuê, gói hội viên của người dùng thử được lưu ngay trên trình duyệt của họ (`src/lib/demo-store.ts`),
+nên mỗi người có dữ liệu riêng và không cần database. Vào **Tài khoản → Làm lại demo** để bắt đầu lại.
+
 ## Kết nối database (Neon, miễn phí)
 
 1. Tạo project tại https://console.neon.tech (chọn vùng Singapore cho gần Việt Nam).
@@ -45,11 +48,13 @@ npm run db:seed   # nạp danh mục đồ + 40 ngăn tủ (chạy lại để r
 ## Cấu trúc
 
 ```
-src/app/(app)/      các màn hình trong khung điện thoại (trang chủ, danh mục, chi tiết, đơn thuê, ví, tài khoản)
+src/app/(app)/      các màn hình trong khung điện thoại (trang chủ, danh mục, chi tiết, combo, thanh toán, đơn thuê, ví, tài khoản)
 src/app/admin/      bảng quản trị trạm và tủ
 src/components/     thanh tiêu đề, thanh điều hướng, thẻ món đồ
 src/lib/catalog.ts  danh mục đồ, giá, combo, gói hội viên
 src/lib/lockers.ts  cách xếp đồ vào 40 ngăn tủ
+src/lib/pricing.ts  cách tính tiền thuê, ưu đãi (lượt đầu miễn phí, combo, hội viên) và tiền cọc
+src/lib/demo-store.ts  trạng thái demo của từng người xem: ví ảo, đơn thuê, giao dịch
 src/db/             schema database và kết nối
 scripts/seed.ts     nạp dữ liệu mẫu
 ```

@@ -1,0 +1,209 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { formatVND, getItem } from "@/lib/catalog";
+import {
+  cancelOrder,
+  formatTime,
+  METHOD_LABEL,
+  STATUS_LABEL,
+  useDemo,
+  useHydrated,
+  type Order,
+} from "@/lib/demo-store";
+import { getCombo } from "@/lib/pricing";
+import { LockerFlow } from "./LockerFlow";
+
+const STATUS_STYLE: Record<Order["status"], string> = {
+  paid: "bg-amber-100 text-amber-800",
+  picked_up: "bg-brand-100 text-brand-700",
+  returned: "bg-gray-100 text-gray-600",
+  cancelled: "bg-gray-100 text-gray-400",
+};
+
+/** Bước 3: danh sách đơn thuê, mở tủ lấy đồ, trả đồ và hoàn cọc. */
+export function OrdersView() {
+  const state = useDemo();
+  const hydrated = useHydrated();
+  const [tab, setTab] = useState<"active" | "done">("active");
+  const [flow, setFlow] = useState<{ order: Order; mode: "pickup" | "return" } | null>(null);
+
+  if (!hydrated) return <div className="flex-1" />;
+
+  const active = state.orders.filter((o) => o.status === "paid" || o.status === "picked_up");
+  const done = state.orders.filter((o) => o.status === "returned" || o.status === "cancelled");
+  const list = tab === "active" ? active : done;
+
+  return (
+    <main className="flex flex-1 flex-col">
+      <div className="grid grid-cols-2 border-b border-gray-200 bg-white text-sm">
+        <TabButton active={tab === "active"} onClick={() => setTab("active")}>
+          Đang hoạt động ({active.length})
+        </TabButton>
+        <TabButton active={tab === "done"} onClick={() => setTab("done")}>
+          Đã xong ({done.length})
+        </TabButton>
+      </div>
+
+      {list.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+          <span className="text-5xl" aria-hidden>
+            📦
+          </span>
+          <p className="font-semibold">{tab === "active" ? "Chưa có đơn nào đang thuê" : "Chưa có đơn đã xong"}</p>
+          {tab === "active" ? (
+            <Link href="/" className="rounded-full bg-brand-600 px-5 py-2 text-sm font-semibold text-white">
+              Chọn đồ để thuê
+            </Link>
+          ) : null}
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-3 p-4">
+          {list.map((o) => (
+            <OrderCard
+              key={o.id}
+              order={o}
+              onPickup={() => setFlow({ order: o, mode: "pickup" })}
+              onReturn={() => setFlow({ order: o, mode: "return" })}
+            />
+          ))}
+        </ul>
+      )}
+
+      {flow ? (
+        <LockerFlow
+          order={flow.order}
+          mode={flow.mode}
+          onClose={() => {
+            if (flow.mode === "return") setTab("done");
+            setFlow(null);
+          }}
+        />
+      ) : null}
+    </main>
+  );
+}
+
+function OrderCard({ order, onPickup, onReturn }: { order: Order; onPickup: () => void; onReturn: () => void }) {
+  const combo = getCombo(order.comboId);
+  const items = order.lines.map((l) => getItem(l.itemId));
+  const title = combo ? combo.name : items.map((i) => i?.name).join(", ");
+
+  return (
+    <li className="rounded-2xl bg-white p-4 shadow-sm">
+      <div className="flex items-start gap-3">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-2xl" aria-hidden>
+          {items.map((i) => i?.emoji).join("")}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium">{title}</p>
+          <p className="text-xs text-gray-500">
+            Đơn {order.code} · {order.days} ngày · {METHOD_LABEL[order.method]}
+          </p>
+        </div>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[order.status]}`}>
+          {STATUS_LABEL[order.status]}
+        </span>
+      </div>
+
+      <dl className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+        <Fact label="Ngăn tủ" value={`#${order.lines.map((l) => l.lockerId).join(", #")}`} />
+        <Fact label="Tiền thuê" value={formatVND(order.rentTotal)} />
+        <Fact
+          label={order.status === "returned" ? "Cọc đã hoàn" : order.status === "cancelled" ? "Đã hoàn" : "Cọc tạm giữ"}
+          value={formatVND(order.status === "cancelled" ? order.rentTotal + order.depositTotal : order.depositTotal)}
+        />
+      </dl>
+
+      {order.status === "paid" ? (
+        <>
+          <p className="mt-3 text-xs text-gray-500">Đồ đã sẵn trong tủ. Ra Trạm RentNear B1–B6 (sảnh tòa B3) và quét QR trên tủ.</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={onPickup} className="flex-1 rounded-full bg-brand-600 py-2.5 text-sm font-semibold text-white">
+              📷 Quét QR mở tủ
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("Hủy đơn và hoàn lại toàn bộ tiền thuê, tiền cọc?")) cancelOrder(order.id);
+              }}
+              className="rounded-full border border-gray-300 px-4 py-2.5 text-sm text-gray-600"
+            >
+              Hủy đơn
+            </button>
+          </div>
+        </>
+      ) : null}
+
+      {order.status === "picked_up" && order.dueAt ? (
+        <>
+          <div className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-900">
+            <p className="font-semibold">🔔 Zalo OA · RentNear</p>
+            <p className="mt-0.5">
+              Bạn đang thuê {items.map((i) => i?.name).join(", ")}. Nhớ trả vào tủ trước {formatTime(order.dueAt)} để được hoàn
+              cọc tự động nhé!
+            </p>
+          </div>
+          <button type="button" onClick={onReturn} className="mt-3 w-full rounded-full bg-brand-600 py-2.5 text-sm font-semibold text-white">
+            Trả đồ
+          </button>
+        </>
+      ) : null}
+
+      {order.status === "returned" && order.returnedAt ? (
+        <p className="mt-3 text-xs text-gray-500">
+          Trả lúc {formatTime(order.returnedAt)} · đã hoàn cọc {formatVND(order.depositTotal)} về {METHOD_LABEL[order.method]}.
+        </p>
+      ) : null}
+
+      {order.pickupPhoto || order.returnPhoto ? <Photos order={order} /> : null}
+    </li>
+  );
+}
+
+function Photos({ order }: { order: Order }) {
+  const emoji = getItem(order.lines[0].itemId)?.emoji;
+  const shots = [
+    { label: "Lúc nhận", photo: order.pickupPhoto },
+    { label: "Lúc trả", photo: order.returnPhoto },
+  ].filter((s) => s.photo);
+  return (
+    <div className="mt-3 flex gap-3">
+      {shots.map((s) => (
+        <figure key={s.label} className="text-center text-[10px] text-gray-500">
+          {s.photo === "sample" ? (
+            <span className="flex size-14 items-center justify-center rounded-lg bg-gray-100 text-2xl" aria-hidden>
+              {emoji}
+            </span>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={s.photo!} alt={`Ảnh ${s.label.toLowerCase()}`} className="size-14 rounded-lg object-cover" />
+          )}
+          <figcaption className="mt-1">{s.label}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg bg-gray-50 px-1 py-2">
+      <dt className="text-gray-500">{label}</dt>
+      <dd className="font-semibold text-gray-800">{value}</dd>
+    </div>
+  );
+}
+
+function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`border-b-2 py-3 ${active ? "border-brand-600 font-semibold text-brand-700" : "border-transparent text-gray-500"}`}
+    >
+      {children}
+    </button>
+  );
+}

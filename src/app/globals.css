@@ -2,17 +2,18 @@
 
 @theme inline {
   --font-sans: var(--font-be-vietnam);
-  /* Màu thương hiệu: xanh lá – trắng (theo báo cáo mục 8.4) */
-  --color-brand-50: #ecfdf3;
-  --color-brand-100: #d1fadf;
-  --color-brand-500: #16a34a;
-  --color-brand-600: #15803d;
-  --color-brand-700: #166534;
+  /* Màu thương hiệu: hồng pastel – trắng */
+  --color-brand-50: #fff0f6;
+  --color-brand-100: #ffdeeb;
+  --color-brand-200: #fbc4d9;
+  --color-brand-500: #f08cb3;
+  --color-brand-600: #d95c8c;
+  --color-brand-700: #a3335f;
 }
 
 html,
 body {
-  background: #e5e7eb;
+  background: #fbe4ee;
   color: #111827;
   -webkit-tap-highlight-color: transparent;
 }
@@ -23,4 +24,47 @@ body {
 }
 .no-scrollbar {
   scrollbar-width: none;
+}
+
+/* Hiệu ứng cho bảng trượt và màn quét QR */
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.animate-slide-up {
+  animation: slide-up 0.25s ease-out;
+}
+
+@keyframes scan-line {
+  0%,
+  100% {
+    top: 8%;
+  }
+  50% {
+    top: 88%;
+  }
+}
+.animate-scan-line {
+  animation: scan-line 2s ease-in-out infinite;
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-pop-in {
+  animation: pop-in 0.4s ease-out both;
 }
