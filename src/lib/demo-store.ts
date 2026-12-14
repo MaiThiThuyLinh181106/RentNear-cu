@@ -209,6 +209,11 @@ export function markIntroSeen() {
   update((s) => ({ ...s, seenIntro: true }));
 }
 
+/** Mở lại màn hướng dẫn cho người mới (từ trang Tài khoản). */
+export function showIntroAgain() {
+  update((s) => ({ ...s, seenIntro: false }));
+}
+
 export type PayResult = { ok: true; order: Order } | { ok: false; error: string };
 
 /** Thanh toán bản nháp đơn thuê (giả lập) và tạo đơn, xếp đồ vào ngăn tủ. */

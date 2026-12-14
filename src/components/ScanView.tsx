@@ -1,0 +1,134 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { formatVND, getItem, STATION } from "@/lib/catalog";
+import { STATUS_LABEL, useDemo, useHydrated, type Order } from "@/lib/demo-store";
+import { stationSlots } from "@/lib/station";
+import { LockerFlow } from "./LockerFlow";
+import { RentSheet } from "./RentSheet";
+
+/**
+ * Bước 5: màn hình khi khách quét mã QR in trên một ngăn tủ.
+ * Nếu ngăn đang giữ đồ cho đơn của khách thì mở tủ lấy đồ; nếu khách đang thuê
+ * món của ngăn này thì mở tủ trả đồ; còn lại thì cho thuê ngay món trong ngăn.
+ */
+export function ScanView({ lockerId }: { lockerId: number }) {
+  const state = useDemo();
+  const hydrated = useHydrated();
+  const [flow, setFlow] = useState<{ order: Order; mode: "pickup" | "return" } | null>(null);
+  const [finished, setFinished] = useState(false);
+
+  if (!hydrated) return <div className="flex-1" />;
+
+  const slot = stationSlots(state).find((s) => s.id === lockerId);
+  if (!slot) return null;
+  const item = slot.itemId ? getItem(slot.itemId) : undefined;
+  const order = slot.order;
+
+  return (
+    <main className="flex flex-1 flex-col gap-4 p-4">
+      <section className="rounded-2xl bg-white p-4 text-center shadow-sm">
+        <p className="text-xs text-gray-500">{STATION.name}</p>
+        <p className="mt-1 text-3xl font-bold text-brand-700">Ngăn #{slot.id}</p>
+        <p className="text-xs text-gray-500">Cỡ {slot.size}</p>
+        <p className="mt-3 text-6xl" aria-hidden>
+          {item?.emoji ?? "🗄️"}
+        </p>
+        <p className="mt-2 font-semibold">{item?.name ?? "Ngăn đang trống"}</p>
+      </section>
+
+      {order && order.status === "paid" ? (
+        <Action
+          tone="amber"
+          title={`Đơn ${order.code} của bạn đang chờ ở ngăn này`}
+          text="Đơn đã thanh toán. Bấm nút bên dưới để tủ mở khóa, lấy đồ ra và chụp ảnh tình trạng."
+          button="Mở ngăn lấy đồ"
+          onClick={() => setFlow({ order, mode: "pickup" })}
+        />
+      ) : null}
+
+      {order && order.status === "picked_up" ? (
+        <Action
+          tone="sky"
+          title={`Bạn đang thuê món của ngăn này (đơn ${order.code})`}
+          text={`Đặt đồ vào lại ngăn để trả. Cọc ${formatVND(order.depositTotal)} được hoàn ngay khi tủ ghi nhận.`}
+          button="Mở ngăn trả đồ"
+          onClick={() => setFlow({ order, mode: "return" })}
+        />
+      ) : null}
+
+      {!order && item ? (
+        <section className="rounded-2xl bg-white p-4 shadow-sm">
+          <p className="font-semibold">Món này đang có sẵn trong tủ</p>
+          <p className="mt-1 text-sm text-gray-600">
+            {formatVND(item.pricePerDay)}/ngày · cọc {formatVND(item.deposit)}. Thanh toán xong là mở tủ lấy luôn.
+          </p>
+          <div className="mt-3">
+            <RentSheet itemIds={[item.id]} />
+          </div>
+          <Link href={`/item/${item.id}`} className="mt-2 block text-center text-sm text-brand-700 underline">
+            Xem chi tiết món đồ
+          </Link>
+        </section>
+      ) : null}
+
+      {!order && !item ? (
+        <section className="rounded-2xl bg-white p-4 text-center text-sm text-gray-600 shadow-sm">
+          Ngăn này chưa có đồ. <Link href="/" className="text-brand-700 underline">Xem đồ đang có ở trạm</Link>
+        </section>
+      ) : null}
+
+      {finished ? (
+        <Link href="/orders" className="rounded-full border border-brand-600 py-2.5 text-center text-sm font-semibold text-brand-700">
+          Xem đơn thuê của bạn
+        </Link>
+      ) : null}
+
+      {order && order.status !== "paid" && order.status !== "picked_up" ? (
+        <p className="text-center text-xs text-gray-500">Trạng thái đơn: {STATUS_LABEL[order.status]}</p>
+      ) : null}
+
+      <p className="mt-auto text-center text-[11px] text-gray-400">
+        Bạn vào trang này bằng cách quét mã QR dán trên ngăn tủ. Bản demo không có tủ thật nên việc mở khóa là mô phỏng.
+      </p>
+
+      {flow ? (
+        <LockerFlow
+          order={flow.order}
+          mode={flow.mode}
+          scanned
+          onClose={() => {
+            setFlow(null);
+            setFinished(true);
+          }}
+        />
+      ) : null}
+    </main>
+  );
+}
+
+function Action({
+  tone,
+  title,
+  text,
+  button,
+  onClick,
+}: {
+  tone: "amber" | "sky";
+  title: string;
+  text: string;
+  button: string;
+  onClick: () => void;
+}) {
+  const box = tone === "amber" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-sky-200 bg-sky-50 text-sky-900";
+  return (
+    <section className={`rounded-2xl border p-4 ${box}`}>
+      <p className="font-semibold">{title}</p>
+      <p className="mt-1 text-sm">{text}</p>
+      <button type="button" onClick={onClick} className="mt-3 w-full rounded-full bg-brand-600 py-3 font-semibold text-white">
+        🔓 {button}
+      </button>
+    </section>
+  );
+}

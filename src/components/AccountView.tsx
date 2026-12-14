@@ -3,12 +3,23 @@
 import Link from "next/link";
 import { useState } from "react";
 import { formatVND, MEMBERSHIP } from "@/lib/catalog";
-import { buyMembership, formatDate, isMember, resetDemo, useDemo, useHydrated, type PayMethod } from "@/lib/demo-store";
+import {
+  buyMembership,
+  formatDate,
+  isMember,
+  resetDemo,
+  showIntroAgain,
+  useDemo,
+  useHydrated,
+  type PayMethod,
+} from "@/lib/demo-store";
+import { useRouter } from "next/navigation";
 
 /** Bước 4: tài khoản demo, gói Hội viên và nút làm lại demo. */
 export function AccountView() {
   const state = useDemo();
   const hydrated = useHydrated();
+  const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [now, setNow] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
 
@@ -81,6 +92,17 @@ export function AccountView() {
           <span>📦 Đơn thuê</span>
           <span className="text-gray-500">›</span>
         </Link>
+        <button
+          type="button"
+          onClick={() => {
+            showIntroAgain();
+            router.push("/");
+          }}
+          className="flex w-full items-center justify-between p-4 text-left text-sm"
+        >
+          <span>📖 Xem lại hướng dẫn thuê đồ</span>
+          <span className="text-gray-500">›</span>
+        </button>
         <Link href="/admin" className="flex items-center justify-between p-4 text-sm">
           <span>🛠️ Trang quản trị trạm (dành cho vận hành)</span>
           <span className="text-gray-500">›</span>

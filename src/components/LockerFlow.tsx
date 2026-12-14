@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatVND, getItem, STATION } from "@/lib/catalog";
 import { confirmPickup, confirmReturn, METHOD_LABEL, type Order, type Photo } from "@/lib/demo-store";
 import { initialLockers } from "@/lib/lockers";
@@ -13,16 +13,32 @@ type Step = "scan" | "verifying" | "open" | "photo" | "closing" | "done";
  * Bước 3: quét QR trên tủ → máy chủ xác thực → mở đúng ngăn → chụp ảnh tình trạng → đóng tủ.
  * Dùng cho cả lúc lấy đồ và lúc trả đồ (trả đồ thì hoàn cọc ở cuối).
  */
-export function LockerFlow({ order, mode, onClose }: { order: Order; mode: Mode; onClose: () => void }) {
-  const [step, setStep] = useState<Step>("scan");
+export function LockerFlow({
+  order,
+  mode,
+  onClose,
+  scanned = false,
+}: {
+  order: Order;
+  mode: Mode;
+  onClose: () => void;
+  /** true khi khách vừa quét mã QR thật trên ngăn tủ: bỏ qua màn quét giả lập. */
+  scanned?: boolean;
+}) {
+  const [step, setStep] = useState<Step>(scanned ? "verifying" : "scan");
   const [photo, setPhoto] = useState<Photo>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const lockerIds = order.lines.map((l) => l.lockerId);
   const names = order.lines.map((l) => getItem(l.itemId)?.name).join(", ");
 
+  useEffect(() => {
+    if (step !== "verifying") return;
+    const t = window.setTimeout(() => setStep("open"), 1400);
+    return () => window.clearTimeout(t);
+  }, [step]);
+
   function scan() {
     setStep("verifying");
-    window.setTimeout(() => setStep("open"), 1400);
   }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
