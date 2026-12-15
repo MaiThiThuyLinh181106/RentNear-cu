@@ -1,18 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatVND, getItem, getStation } from "@/lib/catalog";
 import {
   cancelOrder,
+  CLAIM_LABEL,
   formatTime,
+  lateFeeAt,
   METHOD_LABEL,
   orderStationId,
   STATUS_LABEL,
   useDemo,
   useHydrated,
+  type Claim,
   type Order,
 } from "@/lib/demo-store";
+import { POLICY } from "@/lib/policy";
+import { ClaimsPanel } from "./PolicyBits";
 import { getCombo } from "@/lib/pricing";
 import { LockerFlow } from "./LockerFlow";
 import { ItemPhoto } from "@/components/ItemPhoto";
@@ -22,6 +27,7 @@ const STATUS_STYLE: Record<Order["status"], string> = {
   picked_up: "bg-brand-100 text-brand-700",
   returned: "bg-gray-100 text-gray-600",
   cancelled: "bg-gray-100 text-gray-400",
+  lost: "bg-rose-100 text-rose-700",
 };
 
 /** Bước 3: danh sách đơn thuê, mở tủ lấy đồ, trả đồ và hoàn cọc. */
@@ -30,11 +36,17 @@ export function OrdersView() {
   const hydrated = useHydrated();
   const [tab, setTab] = useState<"active" | "done">("active");
   const [flow, setFlow] = useState<{ order: Order; mode: "pickup" | "return" } | null>(null);
+  const [now, setNow] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
 
   if (!hydrated) return <div className="flex-1" />;
 
   const active = state.orders.filter((o) => o.status === "paid" || o.status === "picked_up");
-  const done = state.orders.filter((o) => o.status === "returned" || o.status === "cancelled");
+  const done = state.orders.filter((o) => o.status === "returned" || o.status === "cancelled" || o.status === "lost");
   const list = tab === "active" ? active : done;
 
   return (
@@ -47,6 +59,12 @@ export function OrdersView() {
           Đã xong ({done.length})
         </TabButton>
       </div>
+
+      {state.claims.length || state.lockedAt ? (
+        <div className="px-4 pt-4">
+          <ClaimsPanel state={state} compact />
+        </div>
+      ) : null}
 
       {list.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
@@ -66,6 +84,8 @@ export function OrdersView() {
             <OrderCard
               key={o.id}
               order={o}
+              now={now}
+              claims={state.claims.filter((c) => c.orderId === o.id)}
               onPickup={() => setFlow({ order: o, mode: "pickup" })}
               onReturn={() => setFlow({ order: o, mode: "return" })}
             />
@@ -87,7 +107,19 @@ export function OrdersView() {
   );
 }
 
-function OrderCard({ order, onPickup, onReturn }: { order: Order; onPickup: () => void; onReturn: () => void }) {
+function OrderCard({
+  order,
+  now,
+  claims,
+  onPickup,
+  onReturn,
+}: {
+  order: Order;
+  now: number;
+  claims: Claim[];
+  onPickup: () => void;
+  onReturn: () => void;
+}) {
   const combo = getCombo(order.comboId);
   const items = order.lines.map((l) => getItem(l.itemId));
   const title = combo ? combo.name : items.map((i) => i?.name).join(", ");
@@ -118,8 +150,22 @@ function OrderCard({ order, onPickup, onReturn }: { order: Order; onPickup: () =
         <Fact label="Ngăn tủ" value={`#${order.lines.map((l) => l.lockerId).join(", #")}`} />
         <Fact label="Tiền thuê" value={formatVND(order.rentTotal)} />
         <Fact
-          label={order.status === "returned" ? "Cọc đã hoàn" : order.status === "cancelled" ? "Đã hoàn" : "Cọc tạm giữ"}
-          value={formatVND(order.status === "cancelled" ? order.rentTotal + order.depositTotal : order.depositTotal)}
+          label={
+            order.status === "returned"
+              ? "Cọc đã hoàn"
+              : order.status === "cancelled"
+                ? "Đã hoàn"
+                : order.status === "lost"
+                  ? "Cọc bị giữ"
+                  : "Cọc tạm giữ"
+          }
+          value={formatVND(
+            order.status === "cancelled"
+              ? order.rentTotal + order.depositTotal + (order.protectionTotal ?? 0)
+              : order.status === "returned"
+                ? order.depositTotal - (order.lateFee ?? 0)
+                : order.depositTotal,
+          )}
         />
       </dl>
 
@@ -143,15 +189,11 @@ function OrderCard({ order, onPickup, onReturn }: { order: Order; onPickup: () =
         </>
       ) : null}
 
+      {order.protectionTotal ? <p className="mt-2 text-xs text-brand-700">🛡️ Có gói bảo vệ: miễn phí nếu đồ hỏng nhẹ.</p> : null}
+
       {order.status === "picked_up" && order.dueAt ? (
         <>
-          <div className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-900">
-            <p className="font-semibold">🔔 Zalo OA · RentNear</p>
-            <p className="mt-0.5">
-              Bạn đang thuê {items.map((i) => i?.name).join(", ")}. Nhớ trả vào tủ trước {formatTime(order.dueAt)} để được hoàn
-              cọc tự động nhé!
-            </p>
-          </div>
+          <Reminder order={order} now={now} names={items.map((i) => i?.name).join(", ")} />
           <button type="button" onClick={onReturn} className="mt-3 w-full rounded-full bg-brand-600 py-2.5 text-sm font-semibold text-white">
             Trả đồ
           </button>
@@ -160,12 +202,61 @@ function OrderCard({ order, onPickup, onReturn }: { order: Order; onPickup: () =
 
       {order.status === "returned" && order.returnedAt ? (
         <p className="mt-3 text-xs text-gray-500">
-          Trả lúc {formatTime(order.returnedAt)} · đã hoàn cọc {formatVND(order.depositTotal)} về {METHOD_LABEL[order.method]}.
+          Trả lúc {formatTime(order.returnedAt)} · đã hoàn cọc {formatVND(order.depositTotal - (order.lateFee ?? 0))} về{" "}
+          {METHOD_LABEL[order.method]}
+          {order.lateFee ? ` (đã trừ phí trễ ${order.lateDays} ngày ${formatVND(order.lateFee)})` : ""}.
         </p>
+      ) : null}
+
+      {order.status === "lost" ? (
+        <p className="mt-3 rounded-xl bg-rose-50 p-3 text-xs text-rose-800">
+          Đơn quá hạn {POLICY.lostAfterDays} ngày chưa trả nên được coi như mất. RentNear giữ toàn bộ cọc {formatVND(order.depositTotal)},
+          thu phần chênh đến giá trị món và tạm khoá tài khoản. Nếu bạn vẫn còn giữ đồ, hãy liên hệ RentNear hoặc ban quản lý tòa
+          nhà để trả lại.
+        </p>
+      ) : null}
+
+      {claims.length ? (
+        <ul className="mt-2 space-y-1 text-xs">
+          {claims.map((c) => (
+            <li key={c.id} className={c.paidAt || c.waived || c.amount === 0 ? "text-gray-500" : "font-medium text-rose-700"}>
+              {CLAIM_LABEL[c.kind]}:{" "}
+              {c.waived ? "miễn phí nhờ gói bảo vệ" : c.amount === 0 ? "không phát sinh phí" : `${formatVND(c.amount)} · ${c.paidAt ? "đã thanh toán" : "chờ thanh toán"}`}
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {order.pickupPhoto || order.returnPhoto ? <Photos order={order} /> : null}
     </li>
+  );
+}
+
+/** Tin nhắn nhắc trả đồ qua Zalo OA: trước hạn, và khi đã quá hạn (kèm phí trễ tạm tính). */
+function Reminder({ order, now, names }: { order: Order; now: number; names: string }) {
+  const due = order.dueAt!;
+  const late = lateFeeAt(order, now);
+  const left = due - now;
+  if (late.days > 0) {
+    const daysToLost = Math.max(0, POLICY.lostAfterDays - Math.floor((now - due) / 86_400_000));
+    return (
+      <div className="mt-3 rounded-xl bg-rose-50 p-3 text-xs text-rose-900">
+        <p className="font-semibold">🔔 Zalo OA · RentNear · Quá hạn</p>
+        <p className="mt-0.5">
+          {names} đã quá hạn trả từ {formatTime(due)}. Phí trễ tạm tính {formatVND(late.fee)} ({late.days} ngày), sẽ trừ vào cọc khi
+          trả. Còn {daysToLost} ngày nữa đơn sẽ bị coi như mất: giữ toàn bộ cọc, thu thêm đến giá trị món và khoá tài khoản.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-xl bg-blue-50 p-3 text-xs text-blue-900">
+      <p className="font-semibold">🔔 Zalo OA · RentNear{left < 6 * 3_600_000 ? " · Sắp đến hạn" : ""}</p>
+      <p className="mt-0.5">
+        Bạn đang thuê {names}. Nhớ trả vào tủ trước {formatTime(due)} để được hoàn cọc ngay nhé! Trả trễ tính phí theo ngày, trừ vào
+        cọc.
+      </p>
+    </div>
   );
 }
 

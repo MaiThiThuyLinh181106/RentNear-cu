@@ -10,6 +10,10 @@ const TX_ICON: Record<TxType, string> = {
   deposit_refund: "🔓",
   membership: "⭐",
   refund: "↩️",
+  protection: "🛡️",
+  late_fee: "⏰",
+  deposit_forfeit: "⚠️",
+  compensation: "🧰",
 };
 
 /** Bước 4: Ví RentNear (tiền ảo), tiền cọc đang giữ và lịch sử giao dịch. */
@@ -68,10 +72,14 @@ export function WalletView() {
                     {formatTime(tx.at)} · {METHOD_LABEL[tx.method]}
                   </p>
                 </div>
-                <p className={`text-sm font-semibold ${tx.amount >= 0 ? "text-brand-600" : "text-gray-800"}`}>
-                  {tx.amount >= 0 ? "+" : "−"}
-                  {formatVND(Math.abs(tx.amount))}
-                </p>
+                {tx.amount === 0 ? (
+                  <p className="text-xs text-gray-400">Ghi chú</p>
+                ) : (
+                  <p className={`text-sm font-semibold ${tx.amount >= 0 ? "text-brand-600" : "text-gray-800"}`}>
+                    {tx.amount >= 0 ? "+" : "−"}
+                    {formatVND(Math.abs(tx.amount))}
+                  </p>
+                )}
               </li>
             ))}
           </ul>

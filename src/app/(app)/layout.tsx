@@ -1,5 +1,6 @@
 import { AuthGate } from "@/components/auth/AuthGate";
 import { BottomNav } from "@/components/BottomNav";
+import { PolicySweeper } from "@/components/PolicySweeper";
 
 /**
  * Khung "điện thoại": trên điện thoại chiếm toàn màn hình,
@@ -10,6 +11,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-slate-50 shadow-xl md:my-6 md:min-h-[calc(100dvh-3rem)] md:overflow-hidden md:rounded-[2rem]">
       <AuthGate>
+        <PolicySweeper />
         <div className="flex flex-1 flex-col">{children}</div>
         <BottomNav />
       </AuthGate>

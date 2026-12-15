@@ -9,13 +9,16 @@ import {
   currentStation,
   formatDate,
   isMember,
+  isNewAccount,
   resetDemo,
   showIntroAgain,
+  START_BALANCE,
   useDemo,
   useHydrated,
   type PayMethod,
 } from "@/lib/demo-store";
 import { useRouter } from "next/navigation";
+import { ClaimsPanel } from "./PolicyBits";
 
 /** Bước 4: tài khoản demo, gói Hội viên và nút làm lại demo. */
 export function AccountView() {
@@ -38,7 +41,7 @@ export function AccountView() {
   }
 
   function reset() {
-    if (window.confirm("Xóa toàn bộ đơn thuê, giao dịch của tài khoản này và đưa ví về 2.000.000đ?")) {
+    if (window.confirm(`Xóa toàn bộ đơn thuê, giao dịch của tài khoản này và đưa ví về ${formatVND(START_BALANCE)}?`)) {
       resetDemo();
       setMessage("Đã làm lại demo từ đầu.");
     }
@@ -59,6 +62,27 @@ export function AccountView() {
         </div>
         {member ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Hội viên</span> : null}
       </section>
+
+      <section className="rounded-2xl bg-white p-4 text-sm shadow-sm">
+        <h2 className="font-semibold">Xác minh và hạn mức</h2>
+        <ul className="mt-2 space-y-1.5 text-gray-700">
+          <li>✅ Số điện thoại đã xác minh bằng mã OTP</li>
+          <li>{user?.idCard ? "✅ Đã chụp CCCD, thuê được món trên 1 triệu" : "⬜ Chưa chụp CCCD. Bạn sẽ được hỏi khi thuê món trên 1 triệu."}</li>
+          <li>{user?.consentAt ? "✅ Đã đồng ý điều khoản bồi thường" : "⬜ Chưa đồng ý điều khoản bồi thường"}</li>
+          <li>
+            {state.lockedAt
+              ? "🔒 Tài khoản đang bị khoá"
+              : isNewAccount(state)
+                ? "🆕 Tài khoản mới: thuê 1 món một lúc cho tới lần trả đúng hạn đầu tiên"
+                : "⭐ Đã trả đúng hạn, thuê được nhiều món và combo"}
+          </li>
+        </ul>
+        <Link href="/chinh-sach" className="mt-2 inline-block text-xs font-medium text-brand-700">
+          Xem bảng phí hỏng, mất đồ và chính sách cọc ›
+        </Link>
+      </section>
+
+      <ClaimsPanel state={state} />
 
       <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
         <p className="font-semibold text-amber-900">⭐ Gói Hội viên {formatVND(MEMBERSHIP.price)}/tháng</p>

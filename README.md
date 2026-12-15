@@ -35,6 +35,22 @@ Nút **Tìm tủ gần tôi** dùng định vị của trình duyệt để xế
 - Mỗi tài khoản có ví ảo, đơn thuê và lịch sử riêng. Tài khoản lưu trong trình duyệt (localStorage),
   nên đổi máy hoặc trình duyệt khác thì phải đăng ký lại.
 
+## Chính sách cọc, hỏng và mất đồ
+
+Bảng phí công khai ở trang `/chinh-sach` (đọc được cả khi chưa đăng nhập). Các con số nằm trong `src/lib/policy.ts`.
+
+- **Cọc theo giá trị món:** dưới 1 triệu cọc 50%, 1–3 triệu cọc 60%, từ 3 triệu cọc 80% (máy chiếu 4 triệu, máy ảnh 12 triệu).
+- **Xác minh:** OTP số điện thoại khi đăng ký. Món trên 1 triệu chụp thêm CCCD một lần (bản demo: ảnh chỉ lưu trên trình duyệt). Khi đăng ký, khách đồng ý bồi thường theo bảng phí và cho lưu số điện thoại, ảnh CCCD chỉ để liên hệ bồi thường (Nghị định 13/2023/NĐ-CP).
+- **Tài khoản mới** thuê 1 món một lúc, cho tới lần trả đúng hạn đầu tiên.
+- **Trả đồ là hoàn cọc ngay.** Trễ hạn: sau 1 giờ ân hạn, mỗi ngày trễ tính bằng giá thuê 1 ngày, trừ vào cọc.
+- **Quá 3 ngày chưa trả:** coi như mất, giữ toàn bộ cọc, thu phần chênh đến giá trị món, khoá tài khoản tới khi trả xong.
+- **Hỏng đồ:** nhân viên chấm mức ở tab Bảo trì. Hao mòn miễn phí, hỏng nhẹ 10/20/30% cọc, hỏng nặng tối đa bằng giá trị món. Khách thấy khoản cần trả trong mục Đơn thuê.
+- **Gói bảo vệ** 5.000đ (phổ thông) hoặc 10.000đ (cao cấp) mỗi món mỗi lượt: miễn phí khi hỏng nhẹ.
+- **Quỹ dự phòng** 4% doanh thu, tính vào chi phí ở trang Tổng quan.
+- Ví demo bắt đầu với 5.000.000đ để đủ cọc món đắt.
+
+Thử quy trình trễ hạn: tài khoản khách thuê và lấy đồ, rồi đăng nhập Admin (cùng trình duyệt), tab Bảo trì, thẻ "Khách đang thuê" có nút giả lập trễ 1 ngày hoặc quá hạn 4 ngày. Bấm ảnh ở hàng chờ kiểm tra để xem ảnh lúc nhận, lúc trả và gọi, nhắn tin, Zalo cho khách.
+
 ## Trang quản trị (Admin)
 
 Vào `/admin`, đăng nhập bằng số **0900 000 000** (OTP cũng hiện trên màn hình). Có 3 tab:
