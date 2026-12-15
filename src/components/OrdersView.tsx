@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { formatVND, getItem } from "@/lib/catalog";
+import { formatVND, getItem, getStation } from "@/lib/catalog";
 import {
   cancelOrder,
   formatTime,
   METHOD_LABEL,
+  orderStationId,
   STATUS_LABEL,
   useDemo,
   useHydrated,
@@ -124,7 +125,7 @@ function OrderCard({ order, onPickup, onReturn }: { order: Order; onPickup: () =
 
       {order.status === "paid" ? (
         <>
-          <p className="mt-3 text-xs text-gray-500">Đồ đã sẵn trong tủ. Ra Trạm RentNear B1–B6 (sảnh tòa B3) và quét QR trên tủ.</p>
+          <p className="mt-3 text-xs text-gray-500">Đồ đã sẵn trong tủ. Ra trạm {getStation(orderStationId(order)).name} ({getStation(orderStationId(order)).spot.toLowerCase()}) và quét QR trên tủ.</p>
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={onPickup} className="flex-1 rounded-full bg-brand-600 py-2.5 text-sm font-semibold text-white">
               📷 Quét QR mở tủ

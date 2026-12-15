@@ -5,7 +5,8 @@ Thiết kế cho điện thoại; trên máy tính hiển thị trong khung rộ
 
 - **🔗 Dùng thử:** https://rentnear-umber.vercel.app
 - **🗺️ Tìm tủ gần bạn (bản đồ 4 trạm):** https://rentnear-umber.vercel.app/tram
-- **🛠️ Trang quản trị trạm:** https://rentnear-umber.vercel.app/admin
+- **🔐 Đăng nhập / đăng ký:** https://rentnear-umber.vercel.app/dang-nhap
+- **🛠️ Trang quản trị (Admin):** https://rentnear-umber.vercel.app/admin
 - **🖨️ In mã QR cho tủ:** https://rentnear-umber.vercel.app/admin/qr
 - **📱 Mã QR mở link dùng thử (chèn vào slide):** [`public/qr/rentnear-qr.png`](public/qr/rentnear-qr.png) (xanh cyan đậm) và [`public/qr/rentnear-qr-den.png`](public/qr/rentnear-qr-den.png) (đen)
 
@@ -26,6 +27,32 @@ Tọa độ và vị trí đặt tủ trong tòa nhà là số liệu mẫu, s�
 
 Bản đồ dùng Leaflet với nền OpenStreetMap: miễn phí, không cần tài khoản hay API key.
 Nút **Tìm tủ gần tôi** dùng định vị của trình duyệt để xếp các trạm theo khoảng cách.
+
+## Đăng nhập bằng tên và số điện thoại
+
+- Khách đăng ký bằng họ tên + số điện thoại di động Việt Nam, sau đó nhập mã OTP 6 số.
+- **OTP là giả lập:** mã hiện ngay trên màn hình như một tin nhắn SMS, không gửi tin nhắn thật.
+- Mỗi tài khoản có ví ảo, đơn thuê và lịch sử riêng. Tài khoản lưu trong trình duyệt (localStorage),
+  nên đổi máy hoặc trình duyệt khác thì phải đăng ký lại.
+
+## Trang quản trị (Admin)
+
+Vào `/admin`, đăng nhập bằng số **0900 000 000** (OTP cũng hiện trên màn hình). Có 3 tab:
+
+1. **Tổng quan:** tiền vào (tiền thuê, gói hội viên), tiền ra (chia sẻ 15% cho BQL, phí cổng thanh toán 1,1%,
+   vệ sinh 8.000đ/lượt, chi phí cố định 13,4 triệu/trạm/tháng, sửa chữa), lợi nhuận, so sánh kỳ trước;
+   tiền cọc tách riêng khỏi doanh thu; tỷ lệ sử dụng đồ, trạm và món thuê nhiều nhất, giờ cao điểm,
+   đơn quá hạn và gợi ý tối ưu lợi nhuận. Lọc theo 7/30/90 ngày và theo trạm.
+2. **Vận hành trạm:** sơ đồ 40 ngăn của từng trạm, ngăn đang cho thuê, trống hoặc tạm khoá.
+3. **Bảo trì:** hàng chờ kiểm tra đồ sau khi trả, đồ đang sửa, lịch bảo dưỡng theo số lượt thuê
+   (ví dụ máy chiếu sau 15 lượt) và các ngăn bị khách báo lỗi. Ngăn bị báo lỗi tự khoá, không cho thuê
+   cho đến khi nhân viên bấm "Sửa xong, mở khoá".
+
+Khách có thể báo lỗi ngăn tủ (không mở được, kẹt, bẩn) ngay ở màn hình mở tủ hoặc khi quét QR.
+
+**Dữ liệu mẫu:** để bảng thống kê có số liệu, web tự sinh khoảng 3 tháng đơn thuê mẫu cho 4 trạm
+(`src/lib/seed-data.ts`, cố định theo ngày nên lần nào mở cũng giống nhau). Đơn khách thật đặt trong demo
+được cộng thêm và có nhãn **MỚI**. Các giả định chi phí lấy từ tiểu luận, sửa ở `COSTS` trong `src/lib/analytics.ts`.
 
 ## Giao diện
 
@@ -80,14 +107,20 @@ npm run db:seed   # nạp danh mục đồ + 40 ngăn tủ (chạy lại để r
 
 ```
 src/app/(app)/      các màn hình trong khung điện thoại (trang chủ, danh mục, chi tiết, combo, thanh toán, đơn thuê, ví, tài khoản)
-src/app/admin/      bảng quản trị trạm và tủ
+src/app/admin/      trang quản trị: tổng quan doanh thu, vận hành trạm, bảo trì
+src/app/dang-nhap/  đăng nhập / đăng ký bằng tên + SĐT, OTP giả lập
+src/components/admin/  các tab và biểu đồ của trang quản trị
+src/lib/auth-store.ts   tài khoản khách và phiên Admin (localStorage)
+src/lib/ops-store.ts    kiểm tra sau trả, sửa chữa, bảo dưỡng, ngăn tủ báo lỗi
+src/lib/seed-data.ts    sinh 3 tháng đơn thuê mẫu cho bảng thống kê
+src/lib/analytics.ts    tính doanh thu, chi phí, lợi nhuận và các chỉ số
 src/components/     thanh tiêu đề, thanh điều hướng, thẻ món đồ
 src/lib/catalog.ts  danh mục đồ, giá, combo, gói hội viên, 4 trạm tủ
 src/lib/station.ts  trạng thái từng ngăn tủ, khoảng cách đến trạm
 src/components/StationMap.tsx  bản đồ Leaflet + OpenStreetMap
 src/lib/lockers.ts  cách xếp đồ vào 40 ngăn tủ
 src/lib/pricing.ts  cách tính tiền thuê, ưu đãi (lượt đầu miễn phí, combo, hội viên) và tiền cọc
-src/lib/demo-store.ts  trạng thái demo của từng người xem: ví ảo, đơn thuê, giao dịch
+src/lib/demo-store.ts  trạng thái demo của từng tài khoản: ví ảo, đơn thuê, giao dịch
 src/db/             schema database và kết nối
 scripts/seed.ts     nạp dữ liệu mẫu
 ```

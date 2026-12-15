@@ -6,6 +6,7 @@ import { confirmPickup, confirmReturn, METHOD_LABEL, orderStationId, type Order,
 import { initialLockers } from "@/lib/lockers";
 import { FullScreen } from "./Overlay";
 import { ItemPhoto } from "@/components/ItemPhoto";
+import { FaultReport } from "./FaultReport";
 
 type Mode = "pickup" | "return";
 type Step = "scan" | "verifying" | "open" | "photo" | "closing" | "done";
@@ -116,6 +117,8 @@ export function LockerFlow({
           </div>
 
           <LockerWall open={lockerIds} />
+
+          <FaultReport stationId={orderStationId(order)} lockerIds={lockerIds} by={`Khách · đơn ${order.code}`} />
 
           <div className="rounded-2xl border border-gray-200 p-4">
             <p className="font-semibold">Chụp ảnh tình trạng đồ</p>

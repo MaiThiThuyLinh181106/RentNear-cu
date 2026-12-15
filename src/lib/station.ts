@@ -6,8 +6,9 @@
 import { getItem, type LockerSize } from "./catalog";
 import { activeOrders, orderStationId, type DemoState, type Order } from "./demo-store";
 import { initialLockers } from "./lockers";
+import { blockedLockers, readOps } from "./ops-store";
 
-export type SlotStatus = "stocked" | "waiting" | "out" | "empty";
+export type SlotStatus = "stocked" | "waiting" | "out" | "blocked" | "empty";
 
 export type StationSlot = {
   id: number;
@@ -15,12 +16,15 @@ export type StationSlot = {
   itemId: string | null;
   status: SlotStatus;
   order: Order | null;
+  /** Lý do ngăn đang tạm ngừng (đang sửa đồ hoặc ngăn bị báo lỗi). */
+  blockedReason: string | null;
 };
 
 export const SLOT_LABEL: Record<SlotStatus, string> = {
   stocked: "Có đồ sẵn",
   waiting: "Chờ khách lấy",
   out: "Đang cho thuê",
+  blocked: "Tạm khoá",
   empty: "Trống",
 };
 
@@ -32,11 +36,15 @@ export function stationSlots(s: DemoState, stationId: string = s.stationId): Sta
     for (const l of o.lines) byLocker.set(l.lockerId, o);
   }
 
+  const blocked = blockedLockers(readOps(), stationId);
+
   return initialLockers().map((l) => {
     const order = byLocker.get(l.id) ?? null;
+    const blockedReason = blocked.get(l.id) ?? null;
     let status: SlotStatus = l.itemId ? "stocked" : "empty";
     if (order) status = order.status === "paid" ? "waiting" : "out";
-    return { id: l.id, size: l.size, itemId: l.itemId, status, order };
+    else if (blockedReason) status = "blocked";
+    return { id: l.id, size: l.size, itemId: l.itemId, status, order, blockedReason };
   });
 }
 

@@ -1,12 +1,14 @@
 /**
- * Trạng thái demo của từng người xem, lưu ngay trên trình duyệt (localStorage).
- * Mỗi người có ví tiền ảo, đơn thuê và gói hội viên riêng, nên nhiều người
+ * Trạng thái demo của từng tài khoản, lưu ngay trên trình duyệt (localStorage).
+ * Mỗi tài khoản có ví tiền ảo, đơn thuê và gói hội viên riêng, nên nhiều người
  * thử cùng lúc không ảnh hưởng nhau và không cần máy chủ hay database.
  */
 
 import { useSyncExternalStore } from "react";
 import { getItem, getStation, MEMBERSHIP, stations } from "./catalog";
+import { currentUserId, subscribeAuth } from "./auth-store";
 import { initialLockers } from "./lockers";
+import { blockedLockers, readOps } from "./ops-store";
 import { quote, type Quote } from "./pricing";
 
 export type PayMethod = "zalopay" | "momo" | "wallet";
@@ -65,7 +67,12 @@ export type DemoState = {
 };
 
 export const START_BALANCE = 2_000_000;
-const KEY = "rentnear-demo-v1";
+const KEY_PREFIX = "rentnear-demo-v1:";
+
+/** Khoá lưu dữ liệu demo của tài khoản đang đăng nhập. */
+function storageKey() {
+  return KEY_PREFIX + (currentUserId() ?? "guest");
+}
 
 export const METHOD_LABEL: Record<PayMethod, string> = {
   zalopay: "ZaloPay",
@@ -90,20 +97,42 @@ function initialState(): DemoState {
 
 const SERVER_STATE = initialState();
 let cache: DemoState | null = null;
+let cacheKey: string | null = null;
 const listeners = new Set<() => void>();
 
+function parse(raw: string | null): DemoState {
+  return raw ? { ...initialState(), ...(JSON.parse(raw) as Partial<DemoState>) } : initialState();
+}
+
 function read(): DemoState {
-  if (cache) return cache;
+  const key = storageKey();
+  if (cache && cacheKey === key) return cache;
+  cacheKey = key;
   try {
-    const raw = window.localStorage.getItem(KEY);
-    cache = raw ? { ...initialState(), ...(JSON.parse(raw) as Partial<DemoState>) } : initialState();
+    cache = parse(window.localStorage.getItem(key));
   } catch {
     cache = initialState();
   }
   return cache;
 }
 
+/** Dữ liệu demo của mọi tài khoản trên trình duyệt này (cho trang quản trị). */
+export function readAllAccounts(): { userId: string; state: DemoState }[] {
+  const out: { userId: string; state: DemoState }[] = [];
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (!key?.startsWith(KEY_PREFIX)) continue;
+      out.push({ userId: key.slice(KEY_PREFIX.length), state: parse(window.localStorage.getItem(key)) });
+    }
+  } catch {
+    // Bỏ qua.
+  }
+  return out;
+}
+
 function persist(state: DemoState) {
+  const KEY = storageKey();
   try {
     window.localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
@@ -135,15 +164,18 @@ export function update(fn: (s: DemoState) => DemoState) {
 function subscribe(listener: () => void) {
   listeners.add(listener);
   const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY) {
+    if (e.key === storageKey()) {
       cache = null;
       listener();
     }
   };
   window.addEventListener("storage", onStorage);
+  // Đổi tài khoản thì đọc lại dữ liệu của tài khoản mới.
+  const unsubAuth = subscribeAuth(listener);
   return () => {
     listeners.delete(listener);
     window.removeEventListener("storage", onStorage);
+    unsubAuth();
   };
 }
 
@@ -198,10 +230,13 @@ export function setStation(stationId: string) {
 export function available(s: DemoState, itemId: string, stationId: string = s.stationId) {
   const item = getItem(itemId);
   if (!item) return 0;
-  const busy = activeOrders(s)
-    .filter((o) => orderStationId(o) === stationId)
-    .reduce((n, o) => n + o.lines.filter((l) => l.itemId === itemId).length, 0);
-  return Math.max(0, item.stock - busy);
+  const busyLockers = new Set(
+    activeOrders(s)
+      .filter((o) => orderStationId(o) === stationId)
+      .flatMap((o) => o.lines.map((l) => l.lockerId)),
+  );
+  const blocked = blockedLockers(readOps(), stationId);
+  return initialLockers().filter((l) => l.itemId === itemId && !busyLockers.has(l.id) && !blocked.has(l.id)).length;
 }
 
 export function heldDeposit(s: DemoState) {
@@ -259,10 +294,11 @@ export function checkout(method: PayMethod): PayResult {
       .filter((o) => orderStationId(o) === s.stationId)
       .flatMap((o) => o.lines.map((l) => l.lockerId)),
   );
+  const blocked = blockedLockers(readOps(), s.stationId);
   const lockers = initialLockers();
   const lines: OrderLine[] = [];
   for (const line of q.lines) {
-    const slot = lockers.find((l) => l.itemId === line.item.id && !busyLockers.has(l.id));
+    const slot = lockers.find((l) => l.itemId === line.item.id && !busyLockers.has(l.id) && !blocked.has(l.id));
     if (!slot) return { ok: false, error: `${line.item.name} vừa hết tại trạm.` };
     busyLockers.add(slot.id);
     lines.push({ itemId: line.item.id, lockerId: slot.id, price: line.price, deposit: line.deposit });

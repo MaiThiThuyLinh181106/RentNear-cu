@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 import { formatVND, getItem, getStation } from "@/lib/catalog";
 import { setStation, STATUS_LABEL, useDemo, useHydrated, type Order } from "@/lib/demo-store";
 import { stationSlots } from "@/lib/station";
+import { useOps } from "@/lib/ops-store";
 import { LockerFlow } from "./LockerFlow";
 import { RentSheet } from "./RentSheet";
 import { ItemPhoto } from "@/components/ItemPhoto";
+import { FaultReport } from "./FaultReport";
 
 /**
  * Bước 5: màn hình khi khách quét mã QR in trên một ngăn tủ.
@@ -16,6 +18,7 @@ import { ItemPhoto } from "@/components/ItemPhoto";
  */
 export function ScanView({ lockerId, stationId }: { lockerId: number; stationId?: string }) {
   const state = useDemo();
+  useOps(); // vẽ lại khi ngăn bị khoá hoặc mở khoá
   const hydrated = useHydrated();
   const station = getStation(stationId ?? state.stationId);
 
@@ -69,7 +72,17 @@ export function ScanView({ lockerId, stationId }: { lockerId: number; stationId?
         />
       ) : null}
 
-      {!order && item ? (
+      {!order && slot.blockedReason ? (
+        <section className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+          <p className="font-semibold">Ngăn này đang tạm khoá</p>
+          <p className="mt-1">{slot.blockedReason}. Bạn có thể thuê món khác hoặc cùng món ở ngăn khác của trạm.</p>
+          <Link href="/" className="mt-2 block text-brand-700 underline">
+            Xem đồ đang có ở trạm
+          </Link>
+        </section>
+      ) : null}
+
+      {!order && item && !slot.blockedReason ? (
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <p className="font-semibold">Món này đang có sẵn trong tủ</p>
           <p className="mt-1 text-sm text-gray-600">
@@ -99,6 +112,8 @@ export function ScanView({ lockerId, stationId }: { lockerId: number; stationId?
       {order && order.status !== "paid" && order.status !== "picked_up" ? (
         <p className="text-center text-xs text-gray-500">Trạng thái đơn: {STATUS_LABEL[order.status]}</p>
       ) : null}
+
+      {!slot.blockedReason ? <FaultReport stationId={station.id} lockerIds={[slot.id]} by="Khách quét mã trên ngăn" /> : null}
 
       <p className="mt-auto text-center text-[11px] text-gray-400">
         Bạn vào trang này bằng cách quét mã QR dán trên ngăn tủ. Bản demo không có tủ thật nên việc mở khóa là mô phỏng.
