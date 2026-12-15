@@ -9,6 +9,7 @@ import {
   currentUser,
   findUserByPhone,
   formatPhone,
+  isAdminPhone,
   isValidPhone,
   login,
   newOtp,
@@ -71,7 +72,10 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
     setError(null);
     if (mode === "customer" && tab === "register" && name.trim().length < 2) return setError("Hãy nhập họ tên (ít nhất 2 chữ).");
     if (!isValidPhone(phone)) return setError("Số điện thoại chưa đúng. Ví dụ: 0912 345 678.");
-    if (mode === "admin" && phone !== ADMIN_ACCOUNT.phone) return setError("Số này không phải tài khoản quản lý.");
+    if (mode === "admin" && !isAdminPhone(phone)) return setError("Số này không phải tài khoản quản lý.");
+    if (mode === "customer" && isAdminPhone(phone)) {
+      return setError("Số này dành cho quản lý. Hãy dùng mục Đăng nhập dành cho quản lý ở cuối trang.");
+    }
     if (mode === "customer" && tab === "login" && !findUserByPhone(phone)) {
       return setError("Số này chưa có tài khoản trên trình duyệt này. Hãy chuyển sang Đăng ký.");
     }

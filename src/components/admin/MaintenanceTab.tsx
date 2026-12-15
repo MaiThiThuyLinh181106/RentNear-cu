@@ -104,14 +104,14 @@ export function MaintenanceTab({ now }: { now: number }) {
         ))}
       </div>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
         <Count label="Chờ kiểm tra sau trả" value={queue.length} tone={queue.length ? "amber" : undefined} />
         <Count label="Đồ đang sửa" value={repairs.length} tone={repairs.length ? "rose" : undefined} />
         <Count label="Đến hạn bảo dưỡng" value={due.length} tone={due.length ? "amber" : undefined} />
         <Count label="Ngăn tủ bị báo lỗi" value={faults.length} tone={faults.length ? "rose" : undefined} />
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         {/* Kiểm tra sau trả */}
         <Card title="Kiểm tra đồ sau khi khách trả" sub="Xem ảnh khách chụp lúc trả. Tốt thì cho thuê tiếp, có vấn đề thì chuyển sang sửa và tạm ngừng cho thuê chiếc đó.">
           {queue.length === 0 ? (
@@ -230,7 +230,7 @@ export function MaintenanceTab({ now }: { now: number }) {
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+      <div className="grid gap-4 xl:grid-cols-[3fr_2fr] [&>*]:min-w-0">
         {/* Bảo dưỡng định kỳ */}
         <Card title="Bảo dưỡng định kỳ" sub="Mỗi chiếc đồ đến hạn bảo dưỡng sau một số lượt thuê (thường 20 lượt, máy chiếu và máy hút bụi 15 lượt).">
           <ul className="divide-y divide-slate-100">
