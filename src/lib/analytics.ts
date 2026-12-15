@@ -9,7 +9,7 @@ import { categories, getItem, getStation, items, stations, type CategorySlug } f
 import { orderStationId, readAllAccounts, type PayMethod } from "./demo-store";
 import { allUsers } from "./auth-store";
 import type { Repair } from "./ops-store";
-import { getSeedData, type BizMembership, type BizOrder, type SeedDataset, type Stockout } from "./seed-data";
+import { getSeedData, stockCopies, type BizMembership, type BizOrder, type SeedDataset, type Stockout, type SupplySale } from "./seed-data";
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -22,6 +22,8 @@ export const COSTS = {
   paymentFee: 0.011,
   /** Vệ sinh, khử khuẩn mỗi lượt đồ được trả. */
   cleaningPerRental: 8_000,
+  /** Giá vốn vật tư bán kèm (than, gas, túi lọc…), tính theo phần trăm giá bán. */
+  supplyCostRate: 0.6,
   /** Chi phí cố định mỗi trạm mỗi tháng. */
   monthly: {
     staff: 6_000_000, // nhân sự vận hành, luân chuyển đồ (phân bổ)
@@ -83,6 +85,7 @@ export function buildDataset(now: number, includeSeed: boolean): Dataset {
     orders,
     memberships: [...liveMembers, ...(includeSeed ? seed.memberships : [])],
     stockouts: includeSeed ? seed.stockouts : [],
+    sales: includeSeed ? seed.sales : [],
     repairs: includeSeed ? seed.repairs : [],
     liveOrders: live.length,
   };
@@ -100,13 +103,28 @@ function rentedHours(o: BizOrder, f: Filter, now: number) {
   return Math.max(0, Math.min(end, f.to) - Math.max(o.pickedUpAt, f.from)) / HOUR;
 }
 
-export type Money = { rent: number; membership: number; revenue: number; share: number; fees: number; cleaning: number; fixed: number; repairs: number; cost: number; profit: number };
+export type Money = {
+  rent: number;
+  membership: number;
+  supplies: number;
+  revenue: number;
+  share: number;
+  fees: number;
+  cleaning: number;
+  supplyCost: number;
+  fixed: number;
+  repairs: number;
+  cost: number;
+  profit: number;
+};
 
-function money(orders: BizOrder[], members: BizMembership[], repairCost: number, stationDays: number): Money {
+function money(orders: BizOrder[], members: BizMembership[], sales: SupplySale[], repairCost: number, stationDays: number): Money {
   const paid = orders.filter((o) => o.status !== "cancelled");
   const rent = paid.reduce((n, o) => n + o.rentTotal, 0);
   const membership = members.reduce((n, m) => n + m.amount, 0);
-  const revenue = rent + membership;
+  const supplies = sales.reduce((n, x) => n + x.amount, 0);
+  const supplyCost = Math.round(supplies * COSTS.supplyCostRate);
+  const revenue = rent + membership + supplies;
   const gateway = (m: PayMethod) => m !== "wallet";
   const fees = Math.round(
     (paid.filter((o) => gateway(o.method)).reduce((n, o) => n + o.rentTotal, 0) + members.filter((m) => gateway(m.method)).reduce((n, m) => n + m.amount, 0)) *
@@ -115,8 +133,8 @@ function money(orders: BizOrder[], members: BizMembership[], repairCost: number,
   const share = Math.round(revenue * COSTS.revenueShare);
   const cleaning = paid.filter((o) => o.returnedAt !== null).reduce((n, o) => n + o.lines.length, 0) * COSTS.cleaningPerRental;
   const fixed = Math.round((MONTHLY_FIXED / 30) * stationDays);
-  const cost = share + fees + cleaning + fixed + repairCost;
-  return { rent, membership, revenue, share, fees, cleaning, fixed, repairs: repairCost, cost, profit: revenue - cost };
+  const cost = share + fees + cleaning + supplyCost + fixed + repairCost;
+  return { rent, membership, supplies, revenue, share, fees, cleaning, supplyCost, fixed, repairs: repairCost, cost, profit: revenue - cost };
 }
 
 export type ItemStat = {
@@ -155,6 +173,8 @@ export type Stats = {
   deposits: { collected: number; refunded: number; held: number };
   members: number;
   series: { label: string; revenue: number; cost: number; profit: number }[];
+  /** Doanh thu, lợi nhuận từng trạm theo mốc thời gian (1, 3 hoặc 7 ngày) cho biểu đồ đường. */
+  stationSeries: { labels: string[]; byStation: { stationId: string; revenue: number[]; profit: number[] }[] };
   byStation: StationStat[];
   byItem: ItemStat[];
   byCategory: { slug: CategorySlug; revenue: number; rentals: number }[];
@@ -176,13 +196,14 @@ export function computeStats(data: Dataset, f: Filter, now: number, opsRepairs: 
   const orders = data.orders.filter((o) => atStation(o.stationId, f) && inRange(o.createdAt, f));
   const paid = orders.filter((o) => o.status !== "cancelled");
   const members = data.memberships.filter((m) => atStation(m.stationId, f) && inRange(m.at, f));
+  const sales = data.sales.filter((x) => atStation(x.stationId, f) && inRange(x.at, f));
 
   const repairsInRange = [
     ...data.repairs.filter((r) => atStation(r.stationId, f) && inRange(r.doneAt, f)).map((r) => ({ at: r.doneAt, stationId: r.stationId, itemId: r.itemId, cost: r.cost, issue: r.issue })),
     ...opsRepairs.filter((r) => r.doneAt !== null && atStation(r.stationId, f) && inRange(r.doneAt, f)).map((r) => ({ at: r.doneAt!, stationId: r.stationId, itemId: r.itemId, cost: r.cost, issue: r.issue })),
   ];
   const repairCost = repairsInRange.reduce((n, r) => n + r.cost, 0);
-  const m = money(orders, members, repairCost, days * stationIds.length);
+  const m = money(orders, members, sales, repairCost, days * stationIds.length);
 
   // Kỳ trước cùng độ dài để so sánh
   let prev: Money | null = null;
@@ -192,7 +213,8 @@ export function computeStats(data: Dataset, f: Filter, now: number, opsRepairs: 
     const po = data.orders.filter((o) => atStation(o.stationId, pf) && inRange(o.createdAt, pf));
     const pm = data.memberships.filter((x) => atStation(x.stationId, pf) && inRange(x.at, pf));
     const pr = data.repairs.filter((r) => atStation(r.stationId, pf) && inRange(r.doneAt, pf)).reduce((n, r) => n + r.cost, 0);
-    prev = money(po, pm, pr, days * stationIds.length);
+    const ps = data.sales.filter((x) => atStation(x.stationId, pf) && inRange(x.at, pf));
+    prev = money(po, pm, ps, pr, days * stationIds.length);
     prevOrders = po.filter((o) => o.status !== "cancelled").length;
   }
 
@@ -201,7 +223,8 @@ export function computeStats(data: Dataset, f: Filter, now: number, opsRepairs: 
   for (const o of paid) custCount.set(o.customerId, (custCount.get(o.customerId) ?? 0) + 1);
   const repeat = [...custCount.values()].filter((n) => n > 1).length;
 
-  const totalUnits = items.reduce((n, i) => n + i.stock, 0) * stationIds.length;
+  const unitsAt = (id: string) => items.reduce((n, i) => n + i.stock, 0) * stockCopies(id);
+  const totalUnits = stationIds.reduce((n, id) => n + unitsAt(id), 0);
   const periodHours = (f.to - f.from) / HOUR;
   const allInWindow = data.orders.filter((o) => atStation(o.stationId, f) && o.status !== "cancelled");
   const rentedTotal = allInWindow.reduce((n, o) => n + rentedHours(o, f, now) * o.lines.length, 0);
@@ -227,9 +250,31 @@ export function computeStats(data: Dataset, f: Filter, now: number, opsRepairs: 
     const bo = orders.filter((o) => inRange(o.createdAt, bf));
     const bm = members.filter((x) => inRange(x.at, bf));
     const br = repairsInRange.filter((r) => inRange(r.at, bf)).reduce((n, r) => n + r.cost, 0);
-    const mm = money(bo, bm, br, bd * stationIds.length);
+    const bs = sales.filter((x) => inRange(x.at, bf));
+    const mm = money(bo, bm, bs, br, bd * stationIds.length);
     const d = new Date(start);
     series.push({ label: `${d.getDate()}/${d.getMonth() + 1}`, revenue: mm.revenue, cost: mm.cost, profit: mm.profit });
+  }
+
+  const sBucket = days <= 7 ? DAY : days <= 31 ? 3 * DAY : 7 * DAY;
+  const stationSeries: Stats["stationSeries"] = { labels: [], byStation: stationIds.map((id) => ({ stationId: id, revenue: [], profit: [] })) };
+  for (let start = f.from; start < f.to; start += sBucket) {
+    const bf: Filter = { ...f, from: start, to: Math.min(f.to, start + sBucket) };
+    const bd = (bf.to - bf.from) / DAY;
+    const d = new Date(start);
+    stationSeries.labels.push(`${d.getDate()}/${d.getMonth() + 1}`);
+    for (const row of stationSeries.byStation) {
+      const id = row.stationId;
+      const mm = money(
+        orders.filter((o) => o.stationId === id && inRange(o.createdAt, bf)),
+        members.filter((x) => x.stationId === id && inRange(x.at, bf)),
+        sales.filter((x) => x.stationId === id && inRange(x.at, bf)),
+        repairsInRange.filter((r) => r.stationId === id && inRange(r.at, bf)).reduce((n, r) => n + r.cost, 0),
+        bd,
+      );
+      row.revenue.push(mm.revenue);
+      row.profit.push(mm.profit);
+    }
   }
 
   const byStation: StationStat[] = stationIds.map((id) => {
@@ -241,10 +286,10 @@ export function computeStats(data: Dataset, f: Filter, now: number, opsRepairs: 
     const sRented = data.orders.filter((o) => o.stationId === id && o.status !== "cancelled").reduce((n, o) => n + rentedHours(o, sf, now) * o.lines.length, 0);
     return {
       stationId: id,
-      money: money(so, sm, sr, days),
+      money: money(so, sm, sales.filter((x) => x.stationId === id), sr, days),
       orders: so.filter((o) => o.status !== "cancelled").length,
       rentals: sRentals,
-      utilization: sRented / (items.reduce((n, i) => n + i.stock, 0) * periodHours),
+      utilization: sRented / (unitsAt(id) * periodHours),
       per100: (sRentals / getStation(id).households) * 100 * (30 / days),
       customers: new Set(so.map((o) => o.customerId)).size,
     };
@@ -261,7 +306,7 @@ export function computeStats(data: Dataset, f: Filter, now: number, opsRepairs: 
           rev += l.price;
         }
     const hours = allInWindow.reduce((h, o) => h + rentedHours(o, f, now) * o.lines.filter((l) => l.itemId === it.id).length, 0);
-    const units = it.stock * stationIds.length;
+    const units = stationIds.reduce((n, id) => n + it.stock * stockCopies(id), 0);
     return { itemId: it.id, rentals: n, revenue: rev, utilization: hours / (units * periodHours), stockouts: stockouts.filter((s) => s.itemId === it.id).length, units };
   });
 
@@ -303,6 +348,7 @@ export function computeStats(data: Dataset, f: Filter, now: number, opsRepairs: 
     deposits: { collected, refunded, held },
     members: members.length,
     series,
+    stationSeries,
     byStation,
     byItem,
     byCategory,
@@ -391,4 +437,31 @@ function buildInsights(s: Stats, data: Dataset, f: Filter, days: number): Insigh
   }
 
   return out;
+}
+
+export type MonthBlock = { label: string; from: number; to: number; byStation: { stationId: string; money: Money; orders: number }[] };
+
+/**
+ * Doanh thu, lợi nhuận từng trạm theo từng tháng vận hành (3 khối 30 ngày tính ngược từ hôm nay),
+ * dùng cho biểu đồ cột so sánh các trạm qua từng tháng.
+ */
+export function monthlyByStation(data: Dataset, now: number, opsRepairs: Repair[]): MonthBlock[] {
+  const blocks: MonthBlock[] = [];
+  const end = data.from + 90 * DAY;
+  for (let k = 0; k < 3; k++) {
+    const from = data.from + k * 30 * DAY;
+    const to = k === 2 ? Math.max(end, now) : from + 30 * DAY;
+    const byStation = stations.map((st) => {
+      const f: Filter = { from, to, stationId: st.id };
+      const orders = data.orders.filter((o) => o.stationId === st.id && inRange(o.createdAt, f));
+      const members = data.memberships.filter((x) => x.stationId === st.id && inRange(x.at, f));
+      const sales = data.sales.filter((x) => x.stationId === st.id && inRange(x.at, f));
+      const rep =
+        data.repairs.filter((r) => r.stationId === st.id && inRange(r.doneAt, f)).reduce((n, r) => n + r.cost, 0) +
+        opsRepairs.filter((r) => r.doneAt !== null && r.stationId === st.id && inRange(r.doneAt, f)).reduce((n, r) => n + r.cost, 0);
+      return { stationId: st.id, money: money(orders, members, sales, rep, 30), orders: orders.filter((o) => o.status !== "cancelled").length };
+    });
+    blocks.push({ label: `Tháng ${k + 1}`, from, to, byStation });
+  }
+  return blocks;
 }

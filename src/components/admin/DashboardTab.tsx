@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { categories, formatVND, getItem, getStation, stations } from "@/lib/catalog";
-import { COSTS, FIXED_LABEL, HEAT_BLOCKS, HEAT_DAYS, MONTHLY_FIXED, buildDataset, computeStats, type Money } from "@/lib/analytics";
+import { COSTS, FIXED_LABEL, HEAT_BLOCKS, HEAT_DAYS, MONTHLY_FIXED, buildDataset, computeStats, monthlyByStation, type Money } from "@/lib/analytics";
 import { formatDate, formatTime, METHOD_LABEL, STATUS_LABEL, useDemo } from "@/lib/demo-store";
 import { useAuth } from "@/lib/auth-store";
 import { useOps } from "@/lib/ops-store";
 import { ItemPhoto } from "@/components/ItemPhoto";
-import { Bar, Heatmap, Legend, MoneyChart, shortVND, StackBar } from "./charts";
+import { Bar, ColorLegend, ColumnChart, Donut, GroupedColumns, Heatmap, Legend, LineChart, MoneyChart, PALETTE, shortVND, STATION_COLOR } from "./charts";
 
 const DAY = 86_400_000;
 const PERIODS = [
@@ -16,8 +16,16 @@ const PERIODS = [
   { days: 90, label: "90 ngày" },
 ];
 
-const CATEGORY_COLOR = ["bg-brand-700", "bg-brand-500", "bg-brand-300", "bg-amber-400", "bg-slate-400"];
-const METHOD_COLOR = { zalopay: "bg-blue-500", momo: "bg-pink-500", wallet: "bg-brand-500" } as const;
+const CATEGORY_COLOR = [PALETTE[0], PALETTE[1], PALETTE[2], PALETTE[3], PALETTE[4]];
+const METHOD_COLOR = { wallet: PALETTE[0], zalopay: PALETTE[2], momo: PALETTE[4] } as const;
+const METRICS = [
+  { key: "profit", label: "Lợi nhuận" },
+  { key: "revenue", label: "Doanh thu" },
+] as const;
+type Metric = (typeof METRICS)[number]["key"];
+
+/** Tên ngắn của trạm cho chú thích biểu đồ. */
+const shortName = (id: string) => getStation(id).name.replace(" Nguyễn Cơ Thạch", "");
 
 /** Tab Tổng quan: doanh thu, chi phí, lợi nhuận và các chỉ số giúp tối ưu kinh doanh. */
 export function DashboardTab({ now }: { now: number }) {
@@ -28,6 +36,8 @@ export function DashboardTab({ now }: { now: number }) {
   const [days, setDays] = useState(30);
   const [stationId, setStationId] = useState<string | null>(null);
   const [showCosts, setShowCosts] = useState(false);
+  const [monthMetric, setMonthMetric] = useState<Metric>("profit");
+  const [lineMetric, setLineMetric] = useState<Metric>("revenue");
 
   const data = buildDataset(now, true);
   // Đơn khách vừa đặt ở tab khác (sau lúc mở trang) vẫn được tính ngay
@@ -38,6 +48,11 @@ export function DashboardTab({ now }: { now: number }) {
   const margin = m.revenue ? m.profit / m.revenue : 0;
   const maxItemRev = Math.max(1, ...stats.byItem.map((x) => x.revenue));
   const topItems = [...stats.byItem].sort((a, b) => b.revenue - a.revenue);
+  const months = monthlyByStation(data, now, ops.repairs);
+  const hourly = HEAT_BLOCKS.map((h, j) => ({
+    label: `${h}h`,
+    value: stats.heat.reduce((n, row) => n + row[j], 0),
+  }));
   const recent = data.orders.filter((o) => o.createdAt < to && (stationId === null || o.stationId === stationId)).slice(0, 8);
 
   return (
@@ -78,8 +93,8 @@ export function DashboardTab({ now }: { now: number }) {
 
       {/* Chỉ số chính */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
-        <Kpi label="Doanh thu" value={m.revenue} prev={stats.prev?.revenue} hint={`Tiền thuê ${shortVND(m.rent)} · Hội viên ${shortVND(m.membership)}`} />
-        <Kpi label="Chi phí" value={m.cost} prev={stats.prev?.cost} invert hint="Chia sẻ BQL, vận hành, khấu hao, sửa chữa" />
+        <Kpi label="Doanh thu" value={m.revenue} prev={stats.prev?.revenue} hint={`Thuê ${shortVND(m.rent)} · Hội viên ${shortVND(m.membership)} · Vật tư ${shortVND(m.supplies)}`} />
+        <Kpi label="Chi phí" value={m.cost} prev={stats.prev?.cost} invert hint="Chia sẻ BQL, vận hành, khấu hao, giá vốn vật tư, sửa chữa" />
         <Kpi
           label="Lợi nhuận"
           value={m.profit}
@@ -129,12 +144,13 @@ export function DashboardTab({ now }: { now: number }) {
               <li>Chia sẻ doanh thu cho Ban quản lý: {COSTS.revenueShare * 100}% (thay tiền thuê mặt bằng)</li>
               <li>Phí ZaloPay/MoMo: {(COSTS.paymentFee * 100).toFixed(1).replace(".", ",")}% số tiền qua cổng</li>
               <li>Vệ sinh, khử khuẩn: {formatVND(COSTS.cleaningPerRental)} mỗi lượt trả đồ</li>
+              <li>Giá vốn vật tư bán kèm (than hoa, gas mini, túi lọc...): {COSTS.supplyCostRate * 100}% giá bán</li>
               {(Object.keys(COSTS.monthly) as (keyof typeof COSTS.monthly)[]).map((k) => (
                 <li key={k}>
                   {FIXED_LABEL[k]}: {formatVND(COSTS.monthly[k])}/trạm/tháng
                 </li>
               ))}
-              <li className="font-medium">Cố định: {formatVND(MONTHLY_FIXED)}/trạm/tháng. Theo phần tài chính của tiểu luận.</li>
+              <li className="font-medium">Cố định: {formatVND(MONTHLY_FIXED)}/trạm/tháng. Dựa trên phần tài chính của tiểu luận.</li>
             </ul>
           ) : null}
           <div className="mt-4 border-t border-slate-100 pt-3">
@@ -145,6 +161,55 @@ export function DashboardTab({ now }: { now: number }) {
               <Dep label="Đang giữ" value={stats.deposits.held} />
             </dl>
           </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[3fr_2fr] [&>*]:min-w-0">
+        <Card title={`${monthMetric === "profit" ? "Lợi nhuận" : "Doanh thu"} từng trạm theo tháng`} right={<Toggle value={monthMetric} onChange={setMonthMetric} />}>
+          <GroupedColumns
+            groups={months.map((mo) => ({
+              label: mo.label,
+              values: mo.byStation.map((s) => ({ name: shortName(s.stationId), color: STATION_COLOR[s.stationId], value: s.money[monthMetric] })),
+            }))}
+            band={monthMetric === "profit" ? { from: 30_000_000, to: 70_000_000, label: "Mục tiêu 30–70 tr/trạm/tháng" } : undefined}
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <ColorLegend items={stations.map((s) => ({ label: shortName(s.id), color: STATION_COLOR[s.id] }))} />
+            <p className="text-[11px] text-slate-400">
+              Số trên cột: triệu đồng{monthMetric === "profit" ? " · Nền xanh nhạt: mục tiêu 30–70 tr" : ""}
+            </p>
+          </div>
+        </Card>
+
+        <Card title="Tỷ trọng doanh thu theo trạm">
+          <Donut
+            centerLabel="tổng doanh thu"
+            data={stats.byStation.map((s) => ({ label: shortName(s.stationId), value: s.money.revenue, color: STATION_COLOR[s.stationId] }))}
+          />
+        </Card>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[3fr_2fr] [&>*]:min-w-0">
+        <Card title={`${lineMetric === "profit" ? "Lợi nhuận" : "Doanh thu"} từng trạm theo thời gian`} right={<Toggle value={lineMetric} onChange={setLineMetric} />}>
+          <LineChart
+            labels={stats.stationSeries.labels}
+            series={stats.stationSeries.byStation.map((s) => ({ name: shortName(s.stationId), color: STATION_COLOR[s.stationId], values: s[lineMetric] }))}
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <ColorLegend items={stats.stationSeries.byStation.map((s) => ({ label: shortName(s.stationId), color: STATION_COLOR[s.stationId] }))} />
+            <p className="text-[11px] text-slate-400">Mỗi điểm: {days <= 7 ? "1 ngày" : days <= 31 ? "3 ngày" : "1 tuần"}</p>
+          </div>
+        </Card>
+
+        <Card title="Doanh thu đến từ đâu">
+          <Donut
+            centerLabel="doanh thu"
+            data={[
+              { label: "Tiền thuê đồ", value: m.rent, color: PALETTE[0] },
+              { label: "Gói hội viên", value: m.membership, color: PALETTE[1] },
+              { label: "Bán chéo vật tư", value: m.supplies, color: PALETTE[2] },
+            ]}
+          />
         </Card>
       </div>
 
@@ -263,25 +328,22 @@ export function DashboardTab({ now }: { now: number }) {
           <Card title="Giờ cao điểm đặt đồ">
             <Heatmap rows={HEAT_DAYS} cols={HEAT_BLOCKS.map((h) => `${h}h`)} data={stats.heat} />
           </Card>
-          <Card title="Cơ cấu doanh thu">
-            <p className="mb-1.5 text-xs text-slate-500">Theo nhóm đồ</p>
-            <StackBar parts={stats.byCategory.map((c, i) => ({ value: c.revenue, className: CATEGORY_COLOR[i], label: categories[i].name }))} />
-            <Legend
-              items={stats.byCategory.map((c, i) => ({
-                label: `${categories[i].name} ${Math.round((c.revenue / Math.max(1, m.rent)) * 100)}%`,
-                className: CATEGORY_COLOR[i],
-              }))}
-            />
-            <p className="mb-1.5 mt-4 text-xs text-slate-500">Theo cách thanh toán</p>
-            <StackBar parts={stats.byMethod.map((x) => ({ value: x.amount, className: METHOD_COLOR[x.method], label: METHOD_LABEL[x.method] }))} />
-            <Legend
-              items={stats.byMethod.map((x) => ({
-                label: `${METHOD_LABEL[x.method]} ${Math.round((x.amount / Math.max(1, m.revenue)) * 100)}%`,
-                className: METHOD_COLOR[x.method],
-              }))}
-            />
+          <Card title="Số đơn theo khung giờ">
+            <ColumnChart data={hourly} unit=" đơn" />
           </Card>
         </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <Card title="Tiền thuê theo nhóm đồ">
+          <Donut pie data={stats.byCategory.map((c, i) => ({ label: categories[i].name, value: c.revenue, color: CATEGORY_COLOR[i] }))} />
+        </Card>
+        <Card title="Khách trả tiền bằng gì">
+          <Donut
+            centerLabel="tiền thuê + hội viên"
+            data={stats.byMethod.map((x) => ({ label: METHOD_LABEL[x.method], value: x.amount, color: METHOD_COLOR[x.method] }))}
+          />
+        </Card>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
@@ -407,31 +469,34 @@ function Dep({ label, value }: { label: string; value: number }) {
 }
 
 function CostBreakdown({ m }: { m: Money }) {
-  const rows = [
-    { label: "Chia sẻ doanh thu BQL", value: m.share, className: "bg-brand-700" },
-    { label: "Vận hành & khấu hao", value: m.fixed, className: "bg-brand-400" },
-    { label: "Vệ sinh sau mỗi lượt", value: m.cleaning, className: "bg-brand-200" },
-    { label: "Phí cổng thanh toán", value: m.fees, className: "bg-amber-400" },
-    { label: "Sửa chữa đồ", value: m.repairs, className: "bg-rose-400" },
-  ];
   return (
-    <div>
-      <StackBar parts={rows} />
-      <ul className="mt-3 space-y-1.5 text-sm">
-        {rows.map((r) => (
-          <li key={r.label} className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2 text-slate-600">
-              <span className={`size-2.5 rounded-sm ${r.className}`} />
-              {r.label}
-            </span>
-            <span className="font-medium">{shortVND(r.value)}</span>
-          </li>
-        ))}
-        <li className="flex justify-between border-t border-slate-100 pt-1.5 font-semibold">
-          <span>Tổng chi phí</span>
-          <span>{shortVND(m.cost)}</span>
-        </li>
-      </ul>
+    <Donut
+      centerLabel="tổng chi phí"
+      data={[
+        { label: "Chia sẻ doanh thu BQL", value: m.share, color: PALETTE[0] },
+        { label: "Vận hành & khấu hao", value: m.fixed, color: PALETTE[1] },
+        { label: "Giá vốn vật tư bán kèm", value: m.supplyCost, color: PALETTE[2] },
+        { label: "Vệ sinh sau mỗi lượt", value: m.cleaning, color: PALETTE[3] },
+        { label: "Phí cổng thanh toán", value: m.fees, color: PALETTE[4] },
+        { label: "Sửa chữa đồ", value: m.repairs, color: PALETTE[5] },
+      ]}
+    />
+  );
+}
+
+function Toggle({ value, onChange }: { value: Metric; onChange: (v: Metric) => void }) {
+  return (
+    <div className="flex rounded-full bg-slate-100 p-0.5 text-xs">
+      {METRICS.map((x) => (
+        <button
+          key={x.key}
+          type="button"
+          onClick={() => onChange(x.key)}
+          className={`rounded-full px-2.5 py-1 font-medium ${value === x.key ? "bg-white text-brand-800 shadow-sm" : "text-slate-500"}`}
+        >
+          {x.label}
+        </button>
+      ))}
     </div>
   );
 }

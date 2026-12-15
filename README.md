@@ -39,10 +39,13 @@ Nút **Tìm tủ gần tôi** dùng định vị của trình duyệt để xế
 
 Vào `/admin`, đăng nhập bằng số **0900 000 000** (OTP cũng hiện trên màn hình). Có 3 tab:
 
-1. **Tổng quan:** tiền vào (tiền thuê, gói hội viên), tiền ra (chia sẻ 15% cho BQL, phí cổng thanh toán 1,1%,
-   vệ sinh 8.000đ/lượt, chi phí cố định 13,4 triệu/trạm/tháng, sửa chữa), lợi nhuận, so sánh kỳ trước;
-   tiền cọc tách riêng khỏi doanh thu; tỷ lệ sử dụng đồ, trạm và món thuê nhiều nhất, giờ cao điểm,
-   đơn quá hạn và gợi ý tối ưu lợi nhuận. Lọc theo 7/30/90 ngày và theo trạm.
+1. **Tổng quan:** tiền vào (tiền thuê, gói hội viên, bán chéo vật tư), tiền ra (chia sẻ 15% cho BQL,
+   phí cổng thanh toán 1,1%, vệ sinh 8.000đ/lượt, giá vốn vật tư 60%, chi phí cố định 13,4 triệu/trạm/tháng,
+   sửa chữa), lợi nhuận, so sánh kỳ trước; tiền cọc tách riêng khỏi doanh thu; tỷ lệ sử dụng đồ, trạm và
+   món thuê nhiều nhất, giờ cao điểm, đơn quá hạn và gợi ý tối ưu lợi nhuận. Lọc theo 7/30/90 ngày và theo trạm.
+   Biểu đồ: cột doanh thu/chi phí kèm đường lợi nhuận, cột nhóm lợi nhuận từng trạm theo tháng (nền mục tiêu
+   30–70 triệu), đường doanh thu/lợi nhuận từng trạm, bánh vòng tỷ trọng doanh thu theo trạm, nguồn doanh thu,
+   cơ cấu chi phí và cách thanh toán, biểu đồ tròn theo nhóm đồ, cột số đơn theo khung giờ và bản đồ nhiệt.
 2. **Vận hành trạm:** sơ đồ 40 ngăn của từng trạm, ngăn đang cho thuê, trống hoặc tạm khoá.
 3. **Bảo trì:** hàng chờ kiểm tra đồ sau khi trả, đồ đang sửa, lịch bảo dưỡng theo số lượt thuê
    (ví dụ máy chiếu sau 15 lượt) và các ngăn bị khách báo lỗi. Ngăn bị báo lỗi tự khoá, không cho thuê
@@ -53,6 +56,9 @@ Khách có thể báo lỗi ngăn tủ (không mở được, kẹt, bẩn) ngay
 **Dữ liệu mẫu:** để bảng thống kê có số liệu, web tự sinh khoảng 3 tháng đơn thuê mẫu cho 4 trạm
 (`src/lib/seed-data.ts`, cố định theo ngày nên lần nào mở cũng giống nhau). Đơn khách thật đặt trong demo
 được cộng thêm và có nhãn **MỚI**. Các giả định chi phí lấy từ tiểu luận, sửa ở `COSTS` trong `src/lib/analytics.ts`.
+Dữ liệu mẫu được chỉnh để mỗi trạm lãi khoảng 30–70 triệu/tháng (tháng đầu thấp, tăng dần; Royal City và
+Times City đông khách hơn). Mức cầu từng trạm ở `STATION_FACTOR`, số bản mỗi món ở `STOCK_COPIES` và số đơn
+cơ bản mỗi ngày ở `BASE_ORDERS_PER_DAY`, đều trong `src/lib/seed-data.ts`.
 
 ## Giao diện
 

@@ -3,8 +3,11 @@
  * Sinh ra bằng bộ số ngẫu nhiên cố định theo từng ngày, nên mỗi lần mở trang đều ra cùng một bộ số
  * (chỉ trượt theo ngày hiện tại). Không lưu vào trình duyệt.
  *
- * Giả định khớp tiểu luận: trạm mở được 3 tháng, lượng khách tăng dần; đơn đông vào tối ngày thường
- * và cuối tuần; mỗi chiếc đồ chỉ cho một khách thuê một lúc (hết đồ thì ghi nhận "lượt hết đồ").
+ * Giả định theo phần tài chính của tiểu luận: một trạm cụm ~3.000 hộ khi ổn định có khoảng 900 lượt
+ * thuê đồ, ~120 hội viên và ~3 triệu bán chéo vật tư mỗi tháng. Khu đông hộ hơn thì nhiều đơn hơn.
+ * Mỗi trạm có 2–3 chiếc cho mỗi ngăn (đồ dự phòng trong kho, nhân viên luân chuyển vào tủ), mỗi chiếc
+ * chỉ cho một khách thuê một lúc (hết đồ thì ghi nhận "lượt hết đồ"). Lượng khách tăng dần qua 3 tháng;
+ * đơn đông vào tối ngày thường và cuối tuần.
  */
 
 import { combos, getItem, items, stations, type CategorySlug } from "./catalog";
@@ -41,6 +44,8 @@ export type BizOrder = {
 
 export type BizMembership = { id: string; stationId: string; customerId: string; at: number; amount: number; method: PayMethod; source: "seed" | "live" };
 export type Stockout = { stationId: string; itemId: string; at: number };
+/** Bán chéo vật tư (than, gas mini, túi lọc bụi…) tại trạm. */
+export type SupplySale = { stationId: string; at: number; amount: number; label: string };
 export type SeedRepair = { id: string; stationId: string; lockerId: number; itemId: string; issue: RepairIssue; cost: number; openedAt: number; doneAt: number };
 
 export type SeedDataset = {
@@ -50,6 +55,7 @@ export type SeedDataset = {
   memberships: BizMembership[];
   stockouts: Stockout[];
   repairs: SeedRepair[];
+  sales: SupplySale[];
   /** Lần bảo dưỡng gần nhất của từng chiếc đồ trước khi có thao tác của nhân viên (khoá trạm:ngăn). */
   lastService: Record<string, number>;
 };
@@ -91,7 +97,22 @@ function pickWeighted<T>(rand: () => number, entries: [T, number][]): T {
 // ---------- Đặc điểm từng trạm ----------
 
 /** Hệ số lượng đơn theo quy mô khu (số hộ). */
-const STATION_FACTOR: Record<string, number> = { "b1-b6": 0.75, "royal-city": 1, "times-city": 1.2, "goldmark-city": 0.9 };
+const STATION_FACTOR: Record<string, number> = { "b1-b6": 0.95, "royal-city": 1.12, "times-city": 1.14, "goldmark-city": 1.03 };
+
+/** Số chiếc đồ cho mỗi ngăn tủ (gồm đồ dự phòng trong kho của trạm). */
+const STOCK_COPIES: Record<string, number> = { "b1-b6": 3, "royal-city": 4, "times-city": 4, "goldmark-city": 3 };
+
+export function stockCopies(stationId: string) {
+  return STOCK_COPIES[stationId] ?? 2;
+}
+
+const SUPPLIES: [string, number][] = [
+  ["Than hoa cho bếp nướng", 35_000],
+  ["Bình gas mini", 30_000],
+  ["Túi lọc máy hút bụi", 45_000],
+  ["Nước giặt thảm", 55_000],
+  ["Pin AA cho tay cầm", 25_000],
+];
 
 /** Mỗi khu chuộng một nhóm đồ khác nhau, để biểu đồ có điểm đáng chú ý. */
 const CATEGORY_PREF: Record<string, Record<CategorySlug, number>> = {
@@ -115,8 +136,8 @@ const DAYS_DIST: [number, number][] = [
   [7, 0.02],
 ];
 
-/** Đơn/ngày ở trạm có hệ số 1 khi đã chạy ổn định. */
-const BASE_ORDERS_PER_DAY = 10;
+/** Đơn/ngày ở trạm có hệ số 1 (khoảng 3.000 hộ) khi đã chạy ổn định: ~900 lượt đồ/tháng như tiểu luận. */
+const BASE_ORDERS_PER_DAY = 19;
 
 function localDayStart(ts: number) {
   const d = new Date(ts);
@@ -142,13 +163,15 @@ function generate(now: number): SeedDataset {
   const memberships: BizMembership[] = [];
   const stockouts: Stockout[] = [];
   const repairs: SeedRepair[] = [];
+  const sales: SupplySale[] = [];
   const lastService: Record<string, number> = {};
   const lockers = initialLockers();
 
   stations.forEach((station, si) => {
     const factor = STATION_FACTOR[station.id] ?? 1;
     const pref = CATEGORY_PREF[station.id];
-    const busyUntil = new Map<number, number>();
+    const busyUntil = new Map<string, number>();
+    const copies = stockCopies(station.id);
     const seenCustomers = new Set<string>();
     const pool = Math.round(station.households * 0.12);
 
@@ -166,7 +189,8 @@ function generate(now: number): SeedDataset {
       const rand = mulberry32(dayNumber * 7919 + si * 104729 + 17);
       const weekday = new Date(dayStart + 12 * HOUR).getDay();
       const weekend = weekday === 0 || weekday === 6;
-      const trend = 0.4 + 0.6 * (d / (SEED_DAYS - 1));
+      // Tháng đầu đã có khách từ đợt ra mắt, sau đó tăng dần
+      const trend = 0.97 + 0.08 * (d / (SEED_DAYS - 1));
       const noise = 0.8 + rand() * 0.4;
       const lambda = BASE_ORDERS_PER_DAY * factor * WEEKDAY_FACTOR[weekday] * trend * noise;
       const count = poisson(rand, lambda);
@@ -203,17 +227,24 @@ function generate(now: number): SeedDataset {
 
         // Xếp từng món vào một chiếc còn trống
         const lines: OrderLine[] = [];
+        const units: string[] = [];
         for (const itemId of wanted) {
           const item = getItem(itemId)!;
-          const free = lockers.filter(
-            (l) => l.itemId === itemId && (busyUntil.get(l.id) ?? 0) <= createdAt && !lines.some((x) => x.lockerId === l.id),
-          );
+          const free: { lockerId: number; unit: string }[] = [];
+          for (const l of lockers) {
+            if (l.itemId !== itemId || lines.some((x) => x.lockerId === l.id)) continue;
+            for (let c = 0; c < copies; c++) {
+              const unit = `${l.id}#${c}`;
+              if ((busyUntil.get(unit) ?? 0) <= createdAt) free.push({ lockerId: l.id, unit });
+            }
+          }
           if (free.length === 0) {
             stockouts.push({ stationId: station.id, itemId, at: createdAt });
             continue;
           }
-          const slot = free[Math.floor(rand() * free.length)];
-          lines.push({ itemId, lockerId: slot.id, price: item.pricePerDay * days, deposit: item.deposit });
+          const pick = free[Math.floor(rand() * free.length)];
+          units.push(pick.unit);
+          lines.push({ itemId, lockerId: pick.lockerId, price: item.pricePerDay * days, deposit: item.deposit });
         }
         if (lines.length === 0) continue;
         if (comboId && lines.length !== wanted.length) comboId = null;
@@ -240,7 +271,7 @@ function generate(now: number): SeedDataset {
         }
         if (!cancelled) {
           const until = (returnedAt ?? Math.max(now, dueAt ?? now) + DAY) + HOUR;
-          for (const line of lines) busyUntil.set(line.lockerId, until);
+          for (const unit of units) busyUntil.set(unit, until);
         }
 
         const methodR = rand();
@@ -270,7 +301,7 @@ function generate(now: number): SeedDataset {
       }
 
       // Hội viên mới hoặc gia hạn: tăng dần theo thời gian
-      const memberLambda = 1.9 * factor * trend;
+      const memberLambda = 4 * factor * trend;
       const newMembers = poisson(rand, memberLambda);
       for (let m = 0; m < newMembers; m++) {
         const at = dayStart + Math.round((8 + rand() * 14) * HOUR);
@@ -286,8 +317,17 @@ function generate(now: number): SeedDataset {
         });
       }
 
-      // Sửa chữa lặt vặt: khoảng 2–3 lần mỗi tháng mỗi trạm
-      if (rand() < 0.08) {
+      // Bán chéo vật tư: khoảng 3 triệu mỗi tháng ở trạm 3.000 hộ
+      const saleCount = poisson(rand, 3 * factor * trend);
+      for (let k = 0; k < saleCount; k++) {
+        const at = dayStart + Math.round((8 + rand() * 14) * HOUR);
+        if (at > now) continue;
+        const [label, amount] = SUPPLIES[Math.floor(rand() * SUPPLIES.length)];
+        sales.push({ stationId: station.id, at, amount, label });
+      }
+
+      // Sửa chữa lặt vặt: khoảng 4–5 lần mỗi tháng mỗi trạm
+      if (rand() < 0.15) {
         const stocked = lockers.filter((l) => l.itemId);
         const slot = stocked[Math.floor(rand() * stocked.length)];
         const issue: RepairIssue = pickWeighted(rand, [
@@ -304,5 +344,5 @@ function generate(now: number): SeedDataset {
   });
 
   orders.sort((a, b) => b.createdAt - a.createdAt);
-  return { from, now, orders, memberships, stockouts, repairs, lastService };
+  return { from, now, orders, memberships, stockouts, repairs, sales, lastService };
 }
