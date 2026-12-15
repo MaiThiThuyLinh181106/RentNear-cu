@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { formatVND, getItem, getStation } from "@/lib/catalog";
-import { confirmPickup, confirmReturn, METHOD_LABEL, orderStationId, type Order, type Photo } from "@/lib/demo-store";
+import { confirmPickup, confirmReturn, METHOD_LABEL, orderStationId, useDemo, type Order, type Photo } from "@/lib/demo-store";
 import { initialLockers } from "@/lib/lockers";
 import { FullScreen } from "./Overlay";
 import { ItemPhoto } from "@/components/ItemPhoto";
 import { FaultReport } from "./FaultReport";
+import { shrinkImage } from "@/lib/image";
 
 type Mode = "pickup" | "return";
 type Step = "scan" | "verifying" | "open" | "photo" | "closing" | "done";
@@ -32,6 +33,8 @@ export function LockerFlow({
   const fileRef = useRef<HTMLInputElement>(null);
   const lockerIds = order.lines.map((l) => l.lockerId);
   const names = order.lines.map((l) => getItem(l.itemId)?.name).join(", ");
+  const saved = useDemo().orders.find((o) => o.id === order.id) ?? order;
+  const lateFee = saved.lateFee ?? 0;
 
   useEffect(() => {
     if (step !== "verifying") return;
@@ -125,7 +128,7 @@ export function LockerFlow({
             <p className="mt-1 text-xs text-gray-500">
               {mode === "pickup"
                 ? "Ảnh lúc nhận là căn cứ nếu đồ có vết xước, hư hỏng từ trước."
-                : "Ảnh lúc trả giúp hệ thống xác nhận đồ còn nguyên vẹn để hoàn cọc."}
+                : "Ảnh lúc trả là bằng chứng tình trạng đồ nếu có tranh chấp. Cọc được hoàn ngay khi tủ đóng."}
             </p>
             {photo ? (
               <div className="mt-3 flex items-center gap-3">
@@ -189,8 +192,11 @@ export function LockerFlow({
             <>
               <p className="text-lg font-semibold">Trả đồ thành công</p>
               <p className="text-sm text-gray-600">
-                Đồ đã về tủ và được ghi nhận nguyên vẹn. Đã hoàn cọc <b>{formatVND(order.depositTotal)}</b> về{" "}
-                {METHOD_LABEL[order.method]}.
+                Đồ đã về tủ. Đã hoàn cọc <b>{formatVND(order.depositTotal - lateFee)}</b> về {METHOD_LABEL[order.method]}
+                {lateFee ? ` (đã trừ phí trễ ${saved.lateDays} ngày ${formatVND(lateFee)})` : ""}.
+              </p>
+              <p className="text-xs text-gray-500">
+                Nhân viên sẽ kiểm tra đồ trong ngày. Nếu đồ bị hỏng, RentNear liên hệ bạn để bồi thường theo bảng phí công khai.
               </p>
             </>
           )}
@@ -247,26 +253,4 @@ function FakeQr() {
       ))}
     </div>
   );
-}
-
-/** Thu nhỏ ảnh chụp để lưu gọn trong trình duyệt. */
-function shrinkImage(file: File, max = 360): Promise<string> {
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, max / Math.max(img.width, img.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", 0.6));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve("sample");
-    };
-    img.src = url;
-  });
 }

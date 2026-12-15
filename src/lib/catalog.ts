@@ -1,5 +1,7 @@
 // Dữ liệu mẫu của trạm demo. Đây cũng là nguồn để seed database (scripts/seed.ts).
 
+import { depositFor } from "./policy";
+
 export type CategorySlug = "nha-cua" | "da-ngoai" | "su-kien" | "giai-tri" | "am-thuc";
 
 export type Category = {
@@ -18,7 +20,7 @@ export type Item = {
   category: CategorySlug;
   emoji: string;
   pricePerDay: number; // VNĐ
-  deposit: number; // VNĐ, tạm giữ và hoàn khi trả
+  deposit: number; // VNĐ, tạm giữ và hoàn khi trả; tính theo giá trị món (src/lib/policy.ts)
   retailPrice: number; // VNĐ, giá mua mới để so sánh "Thuê vs Mua"
   tier: Tier;
   lockerSize: LockerSize;
@@ -105,7 +107,7 @@ export const categories: Category[] = [
   { slug: "am-thuc", name: "Ẩm thực tại gia", emoji: "🍲", description: "Nồi lẩu, bếp nướng không khói, máy làm kem" },
 ];
 
-export const items: Item[] = [
+const itemList: Item[] = [
   // Chăm sóc nhà cửa
   { id: "may-hut-bui", name: "Máy hút bụi công suất lớn", category: "nha-cua", emoji: "🧹", pricePerDay: 36_000, deposit: 300_000, retailPrice: 2_500_000, tier: "pho-thong", lockerSize: "L", stock: 2, description: "Lực hút mạnh, kèm đầu hút khe và đầu hút đệm. Đã vệ sinh, thay túi lọc sau mỗi lượt.", photo: { id: "1527515637462-cff94eecc1ac", by: "No Revisions" } },
   { id: "may-giat-tham", name: "Máy giặt thảm / sofa", category: "nha-cua", emoji: "🛋️", pricePerDay: 72_000, deposit: 500_000, retailPrice: 6_000_000, tier: "cao-cap", lockerSize: "L", stock: 1, description: "Phun – hút giặt thảm, sofa, nệm. Kèm 1 chai dung dịch giặt mini.", photo: { id: "1686178827149-6d55c72d81df", by: "Giorgio Trovato" } },
@@ -134,6 +136,10 @@ export const items: Item[] = [
   { id: "bep-nuong", name: "Bếp nướng điện không khói", category: "am-thuc", emoji: "🥩", pricePerDay: 54_000, deposit: 300_000, retailPrice: 1_200_000, tier: "pho-thong", lockerSize: "M", stock: 2, description: "Mặt nướng chống dính, khay hứng mỡ tháo rời.", photo: { id: "1680206893968-01fe5583f6b5", by: "BRALRO" } },
   { id: "may-lam-kem", name: "Máy làm kem / bánh", category: "am-thuc", emoji: "🍦", pricePerDay: 42_000, deposit: 200_000, retailPrice: 1_000_000, tier: "pho-thong", lockerSize: "M", stock: 1, description: "Làm kem trong 30 phút. Kèm công thức.", photo: { id: "1629385738750-5617b763a80b", by: "Courtney Cook" } },
 ];
+
+/** Tiền cọc tính lại theo giá trị từng món (món đắt cọc gần bằng giá trị). */
+export const items: Item[] = itemList.map((i) => ({ ...i, deposit: depositFor(i.retailPrice) }));
+
 
 export const combos = [
   { id: "lau-chieu", name: "Combo Lẩu + Máy chiếu", itemIds: ["noi-lau", "may-chieu"], discount: 0.15, tagline: "Tối thứ Sáu ăn lẩu, xem phim" },

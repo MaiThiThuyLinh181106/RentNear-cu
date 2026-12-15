@@ -4,12 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatVND, getItem, getStation } from "@/lib/catalog";
+import { currentUser, useAuth } from "@/lib/auth-store";
+import { POLICY } from "@/lib/policy";
+import { ConsentStep, IdCardStep } from "./PolicyBits";
 import {
   checkout,
   currentStation,
   METHOD_LABEL,
   orderStationId,
+  protectionFor,
   quoteFor,
+  rentCheck,
   useDemo,
   useHydrated,
   type Order,
@@ -32,7 +37,9 @@ export function CheckoutView() {
   const router = useRouter();
   const state = useDemo();
   const hydrated = useHydrated();
+  const user = currentUser(useAuth());
   const [method, setMethod] = useState<PayMethod>("zalopay");
+  const [protection, setProtection] = useState(false);
   const [stage, setStage] = useState<Stage>("review");
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
@@ -61,6 +68,12 @@ export function CheckoutView() {
   const q = quoteFor(state, draft, now);
   const combo = getCombo(draft.comboId);
   const lockerSizes = q.lines.map((l) => l.item.lockerSize).join(", ");
+  const check = rentCheck(state, user, draft.itemIds);
+  const protectionPrice = protectionFor(draft.itemIds);
+  const protectionTotal = protection ? protectionPrice : 0;
+  const payTotal = q.payTotal + protectionTotal;
+  const lateFeePerDay = q.lines.reduce((n, l) => n + l.item.pricePerDay, 0) * POLICY.lateFeeRate;
+  const ready = !check.blocked && !check.needId && !check.needConsent;
 
   function pay() {
     setError(null);
@@ -74,7 +87,7 @@ export function CheckoutView() {
   function finish() {
     setStage("processing");
     window.setTimeout(() => {
-      const result = checkout(method);
+      const result = checkout(method, protection);
       if (result.ok) {
         setOrder(result.order);
         setStage("done");
@@ -104,6 +117,44 @@ export function CheckoutView() {
             </li>
           ))}
         </ul>
+      </section>
+
+      {check.blocked ? <p className="mx-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{check.blocked}</p> : null}
+      {check.needConsent ? (
+        <div className="px-4">
+          <ConsentStep />
+        </div>
+      ) : null}
+      {check.needId ? (
+        <div className="px-4">
+          <IdCardStep />
+        </div>
+      ) : null}
+
+      <section className="bg-white p-4">
+        <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${protection ? "border-brand-500 bg-brand-50" : "border-gray-200"}`}>
+          <input type="checkbox" checked={protection} onChange={(e) => setProtection(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-brand-600" />
+          <span className="flex-1">
+            <span className="flex justify-between gap-2 text-sm font-medium">
+              <span>🛡️ Gói bảo vệ</span>
+              <span>+{formatVND(protectionPrice)}</span>
+            </span>
+            <span className="mt-0.5 block text-xs text-gray-500">
+              Miễn phí bồi thường nếu đồ hỏng nhẹ (thường mất 10–30% tiền cọc). {formatVND(POLICY.protection["pho-thong"])} mỗi món phổ
+              thông, {formatVND(POLICY.protection["cao-cap"])} mỗi món cao cấp.
+            </span>
+          </span>
+        </label>
+        <ul className="mt-3 space-y-1 text-xs text-gray-600">
+          <li>• Trả đồ là hoàn cọc ngay. Đồ hỏng được nhân viên kiểm tra và liên hệ bồi thường sau.</li>
+          <li>
+            • Trả trễ: {formatVND(lateFeePerDay)} mỗi ngày, trừ vào cọc. Quá {POLICY.lostAfterDays} ngày coi như mất: giữ toàn bộ cọc, thu thêm
+            đến giá trị món và khoá tài khoản.
+          </li>
+        </ul>
+        <Link href="/chinh-sach" className="mt-2 inline-block text-xs font-medium text-brand-700">
+          Xem bảng phí hỏng, mất đồ ›
+        </Link>
       </section>
 
       <section className="bg-white p-4">
@@ -146,10 +197,11 @@ export function CheckoutView() {
         <dl className="space-y-1">
           <Row label="Giá thuê" value={formatVND(q.subtotal)} />
           {q.discountTotal > 0 ? <Row label="Ưu đãi" value={`−${formatVND(q.discountTotal)}`} accent /> : null}
-          <Row label="Tiền cọc (tạm giữ)" value={formatVND(q.depositTotal)} />
+          {protectionTotal ? <Row label="Gói bảo vệ" value={formatVND(protectionTotal)} /> : null}
+          <Row label="Tiền cọc theo giá trị món (tạm giữ)" value={formatVND(q.depositTotal)} />
           <div className="flex justify-between border-t border-gray-100 pt-2 text-base font-semibold">
             <dt>Tổng thanh toán</dt>
-            <dd className="text-brand-600">{formatVND(q.payTotal)}</dd>
+            <dd className="text-brand-600">{formatVND(payTotal)}</dd>
           </div>
         </dl>
         {q.perks.length ? (
@@ -170,10 +222,10 @@ export function CheckoutView() {
         <button
           type="button"
           onClick={pay}
-          disabled={stage === "processing"}
+          disabled={stage === "processing" || !ready}
           className="w-full rounded-full bg-brand-600 py-3 font-semibold text-white active:bg-brand-700 disabled:opacity-60"
         >
-          {stage === "processing" ? "Đang xử lý…" : `Thanh toán ${formatVND(q.payTotal)}`}
+          {stage === "processing" ? "Đang xử lý…" : `Thanh toán ${formatVND(payTotal)}`}
         </button>
         <button type="button" onClick={() => router.back()} className="mt-2 w-full py-1 text-sm text-gray-500">
           Quay lại
@@ -183,8 +235,8 @@ export function CheckoutView() {
       {stage === "gateway" || (stage === "processing" && method !== "wallet") ? (
         <Gateway
           method={method}
-          amount={q.payTotal}
-          rent={q.rentTotal}
+          amount={payTotal}
+          rent={q.rentTotal + protectionTotal}
           deposit={q.depositTotal}
           processing={stage === "processing"}
           onConfirm={finish}
@@ -231,7 +283,7 @@ function Gateway({
       <div className="-mt-4 flex flex-1 flex-col rounded-t-3xl bg-white p-5">
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <dt className="text-gray-500">Tiền thuê</dt>
+            <dt className="text-gray-500">Tiền thuê{rent > 0 ? " (kèm gói bảo vệ nếu có)" : ""}</dt>
             <dd>{formatVND(rent)}</dd>
           </div>
           <div className="flex justify-between">

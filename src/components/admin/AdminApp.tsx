@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { adminLogout, ADMIN_ACCOUNT, useAuth } from "@/lib/auth-store";
-import { useHydrated } from "@/lib/demo-store";
+import { sweepAllAccounts, useHydrated } from "@/lib/demo-store";
 import { useOps } from "@/lib/ops-store";
 import { LoginView } from "@/components/auth/LoginView";
 import { DashboardTab } from "./DashboardTab";
@@ -27,7 +27,12 @@ export function AdminApp() {
 
   // Cập nhật mốc thời gian mỗi 30 giây để quá hạn, hàng chờ kiểm tra luôn mới
   useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 30_000);
+    // Áp dụng chính sách mất đồ (quá hạn 3 ngày) cho mọi tài khoản khách trên trình duyệt này
+    sweepAllAccounts(Date.now());
+    const t = window.setInterval(() => {
+      sweepAllAccounts(Date.now());
+      setNow(Date.now());
+    }, 30_000);
     return () => window.clearInterval(t);
   }, []);
 

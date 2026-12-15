@@ -7,7 +7,19 @@
 
 import { useSyncExternalStore } from "react";
 
-export type User = { id: string; name: string; phone: string; createdAt: number };
+/** Ảnh CCCD giả lập: ảnh chụp thật (data URL, đã thu nhỏ) hoặc "sample" khi dùng ảnh mẫu. */
+export type IdCard = { photo: string; at: number };
+
+export type User = {
+  id: string;
+  name: string;
+  phone: string;
+  createdAt: number;
+  /** Lúc khách đồng ý điều khoản bồi thường và cho lưu SĐT, ảnh CCCD (Nghị định 13/2023/NĐ-CP). */
+  consentAt?: number;
+  /** Ảnh CCCD, chỉ cần khi thuê món có giá trị trên 1 triệu. Chỉ lưu trên trình duyệt này. */
+  idCard?: IdCard;
+};
 
 type AuthState = {
   version: 1;
@@ -121,16 +133,37 @@ function uid() {
 }
 
 /** Tạo tài khoản mới và đăng nhập luôn (gọi sau khi khách nhập đúng OTP). */
-export function register(name: string, phone: string): User {
+export function register(name: string, phone: string, consent = true): User {
   const s = read();
   const existing = s.users.find((u) => u.phone === phone);
   if (existing) {
     setState({ ...s, currentId: existing.id, admin: false });
     return existing;
   }
-  const user: User = { id: uid(), name: name.trim(), phone, createdAt: Date.now() };
+  const now = Date.now();
+  const user: User = { id: uid(), name: name.trim(), phone, createdAt: now, consentAt: consent ? now : undefined };
   setState({ ...s, users: [...s.users, user], currentId: user.id, admin: false });
   return user;
+}
+
+function updateCurrent(fn: (u: User) => User) {
+  const s = read();
+  if (!s.currentId) return;
+  setState({ ...s, users: s.users.map((u) => (u.id === s.currentId ? fn(u) : u)) });
+}
+
+/** Khách đồng ý điều khoản bồi thường và cho lưu dữ liệu (dùng cho tài khoản tạo trước khi có điều khoản). */
+export function giveConsent() {
+  updateCurrent((u) => ({ ...u, consentAt: u.consentAt ?? Date.now() }));
+}
+
+/** Lưu ảnh CCCD (giả lập) của khách đang đăng nhập. */
+export function saveIdCard(photo: string) {
+  updateCurrent((u) => ({ ...u, idCard: { photo, at: Date.now() } }));
+}
+
+export function userById(id: string) {
+  return read().users.find((u) => u.id === id) ?? null;
 }
 
 export function login(phone: string): User | null {

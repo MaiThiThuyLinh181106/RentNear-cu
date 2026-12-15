@@ -42,6 +42,7 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
   const [tab, setTab] = useState<Tab>("login");
   const [step, setStep] = useState<Step>("form");
   const [name, setName] = useState("");
+  const [consent, setConsent] = useState(false);
   const [phoneInput, setPhoneInput] = useState(mode === "admin" ? formatPhone(ADMIN_ACCOUNT.phone) : "");
   const [error, setError] = useState<string | null>(null);
   const [otp, setOtp] = useState("");
@@ -71,6 +72,7 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
     e?.preventDefault();
     setError(null);
     if (mode === "customer" && tab === "register" && name.trim().length < 2) return setError("Hãy nhập họ tên (ít nhất 2 chữ).");
+    if (mode === "customer" && tab === "register" && !consent) return setError("Hãy đọc và đồng ý điều khoản thuê đồ để tạo tài khoản.");
     if (!isValidPhone(phone)) return setError("Số điện thoại chưa đúng. Ví dụ: 0912 345 678.");
     if (mode === "admin" && !isAdminPhone(phone)) return setError("Số này không phải tài khoản quản lý.");
     if (mode === "customer" && isAdminPhone(phone)) {
@@ -104,7 +106,7 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
       onDone?.();
       return;
     }
-    if (tab === "register") register(name, phone);
+    if (tab === "register") register(name, phone, consent);
     else login(phone);
     router.replace(next);
   }
@@ -186,6 +188,25 @@ export function LoginView({ mode = "customer", onDone }: { mode?: "customer" | "
                   />
                 </div>
               </label>
+
+              {!isAdmin && tab === "register" ? (
+                <label className="flex items-start gap-2.5 rounded-2xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    className="mt-0.5 size-4 shrink-0 accent-brand-600"
+                  />
+                  <span>
+                    Tôi đồng ý bồi thường khi làm hỏng, mất đồ theo{" "}
+                    <Link href="/chinh-sach" target="_blank" className="font-semibold text-brand-700 underline">
+                      bảng phí của RentNear
+                    </Link>
+                    , và đồng ý cho RentNear lưu số điện thoại, ảnh CCCD (khi thuê món trên 1 triệu) chỉ để liên hệ bồi thường, theo
+                    Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.
+                  </span>
+                </label>
+              ) : null}
 
               {error ? <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p> : null}
 

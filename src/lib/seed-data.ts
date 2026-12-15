@@ -11,6 +11,7 @@
  */
 
 import { combos, getItem, items, stations, type CategorySlug } from "./catalog";
+import { protectionFee } from "./policy";
 import type { OrderLine, OrderStatus, PayMethod, Photo } from "./demo-store";
 import { initialLockers } from "./lockers";
 import type { RepairIssue } from "./ops-store";
@@ -40,6 +41,16 @@ export type BizOrder = {
   status: OrderStatus;
   returnPhoto: Photo;
   source: "seed" | "live";
+  /** Gói bảo vệ khách mua kèm đơn. */
+  protectionTotal?: number;
+  /** Phí trễ đã trừ vào cọc (đơn thật). Đơn mẫu tính từ hạn trả và giờ trả. */
+  lateFee?: number;
+  /** Bồi thường hỏng, mất đã thu (gồm cả cọc bị giữ khi không trả đồ). */
+  compensation?: number;
+  /** Chỉ có ở đơn thật: tài khoản, số điện thoại, ảnh lúc nhận. */
+  userId?: string;
+  customerPhone?: string;
+  pickupPhoto?: Photo;
 };
 
 export type BizMembership = { id: string; stationId: string; customerId: string; at: number; amount: number; method: PayMethod; source: "seed" | "live" };
@@ -277,6 +288,8 @@ function generate(now: number): SeedDataset {
         const methodR = rand();
         const method: PayMethod = methodR < 0.5 ? "zalopay" : methodR < 0.85 ? "momo" : "wallet";
         const code = "RN" + String(1000 + Math.floor(rand() * 9000));
+        // Khoảng 35% đơn mua gói bảo vệ (chọn theo số thứ tự, không dùng bộ số ngẫu nhiên để giữ nguyên số liệu cũ)
+        const protectedOrder = !cancelled && (orders.length * 37 + d * 11) % 100 < 35;
 
         orders.push({
           id: `seed-${station.id}-${d}-${orders.length}`,
@@ -297,6 +310,7 @@ function generate(now: number): SeedDataset {
           status,
           returnPhoto: status === "returned" ? "sample" : null,
           source: "seed",
+          protectionTotal: protectedOrder ? lines.reduce((n, l) => n + protectionFee(getItem(l.itemId)!), 0) : 0,
         });
       }
 

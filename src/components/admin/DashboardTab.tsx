@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { POLICY } from "@/lib/policy";
+import { ContactButtons } from "./CustomerTools";
 import { categories, formatVND, getItem, getStation, stations } from "@/lib/catalog";
 import { COSTS, FIXED_LABEL, HEAT_BLOCKS, HEAT_DAYS, MONTHLY_FIXED, buildDataset, computeStats, monthlyByStation, type Money } from "@/lib/analytics";
 import { formatDate, formatTime, METHOD_LABEL, STATUS_LABEL, useDemo } from "@/lib/demo-store";
@@ -93,7 +95,7 @@ export function DashboardTab({ now }: { now: number }) {
 
       {/* Chỉ số chính */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
-        <Kpi label="Doanh thu" value={m.revenue} prev={stats.prev?.revenue} hint={`Thuê ${shortVND(m.rent)} · Hội viên ${shortVND(m.membership)} · Vật tư ${shortVND(m.supplies)}`} />
+        <Kpi label="Doanh thu" value={m.revenue} prev={stats.prev?.revenue} hint={`Thuê ${shortVND(m.rent)} · Hội viên ${shortVND(m.membership)} · Vật tư ${shortVND(m.supplies)} · Bảo vệ ${shortVND(m.protection)}`} />
         <Kpi label="Chi phí" value={m.cost} prev={stats.prev?.cost} invert hint="Chia sẻ BQL, vận hành, khấu hao, giá vốn vật tư, sửa chữa" />
         <Kpi
           label="Lợi nhuận"
@@ -150,6 +152,11 @@ export function DashboardTab({ now }: { now: number }) {
                   {FIXED_LABEL[k]}: {formatVND(COSTS.monthly[k])}/trạm/tháng
                 </li>
               ))}
+              <li>Quỹ dự phòng hỏng, mất đồ không thu được: {POLICY.reserveRate * 100}% doanh thu</li>
+              <li>
+                Gói bảo vệ {formatVND(POLICY.protection["pho-thong"])}–{formatVND(POLICY.protection["cao-cap"])} mỗi món, khoảng 35% đơn mua
+                kèm. Phí trễ bằng giá thuê 1 ngày cho mỗi ngày trễ, trừ vào cọc.
+              </li>
               <li className="font-medium">Cố định: {formatVND(MONTHLY_FIXED)}/trạm/tháng. Dựa trên phần tài chính của tiểu luận.</li>
             </ul>
           ) : null}
@@ -208,6 +215,8 @@ export function DashboardTab({ now }: { now: number }) {
               { label: "Tiền thuê đồ", value: m.rent, color: PALETTE[0] },
               { label: "Gói hội viên", value: m.membership, color: PALETTE[1] },
               { label: "Bán chéo vật tư", value: m.supplies, color: PALETTE[2] },
+              { label: "Gói bảo vệ", value: m.protection, color: PALETTE[3] },
+              { label: "Phí trễ & bồi thường", value: m.penalties, color: PALETTE[4] },
             ]}
           />
         </Card>
@@ -360,16 +369,23 @@ export function DashboardTab({ now }: { now: number }) {
                     </p>
                     <p className="text-xs text-slate-500">
                       {getStation(o.stationId).name} · hạn {o.dueAt ? formatTime(o.dueAt) : ""}
+                      {o.customerName ? ` · ${o.customerName}` : ""}
                     </p>
+                    {o.customerPhone ? (
+                      <ContactButtons phone={o.customerPhone} message={`RentNear nhắc bạn: đơn ${o.code} đã quá hạn trả. Phí trễ tính theo ngày, trừ vào cọc. Quá ${POLICY.lostAfterDays} ngày đơn sẽ bị coi như mất.`} className="mt-1" />
+                    ) : null}
                   </div>
                   <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">
-                    trễ {Math.max(1, Math.round((now - (o.dueAt ?? now)) / 3_600_000))} giờ
+                    {lateLabel(now - (o.dueAt ?? now))}
                   </span>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-2 text-[11px] text-slate-400">Hệ thống tự nhắc khách qua Zalo OA trước hạn và khi quá hạn.</p>
+          <p className="mt-2 text-[11px] text-slate-400">
+            Hệ thống tự nhắc khách qua Zalo OA trước hạn và mỗi ngày khi quá hạn. Quá {POLICY.lostAfterDays} ngày coi như mất, có thể nhờ
+            ban quản lý tòa nhà liên hệ cư dân.
+          </p>
         </Card>
 
         <Card title="Đơn mới nhất">
@@ -468,6 +484,12 @@ function Dep({ label, value }: { label: string; value: number }) {
   );
 }
 
+function lateLabel(ms: number) {
+  const hours = Math.max(1, Math.round(ms / 3_600_000));
+  if (ms >= POLICY.lostAfterDays * 86_400_000) return "coi như mất";
+  return hours < 24 ? `trễ ${hours} giờ` : `trễ ${Math.floor(hours / 24)} ngày`;
+}
+
 function CostBreakdown({ m }: { m: Money }) {
   return (
     <Donut
@@ -476,9 +498,9 @@ function CostBreakdown({ m }: { m: Money }) {
         { label: "Chia sẻ doanh thu BQL", value: m.share, color: PALETTE[0] },
         { label: "Vận hành & khấu hao", value: m.fixed, color: PALETTE[1] },
         { label: "Giá vốn vật tư bán kèm", value: m.supplyCost, color: PALETTE[2] },
-        { label: "Vệ sinh sau mỗi lượt", value: m.cleaning, color: PALETTE[3] },
-        { label: "Phí cổng thanh toán", value: m.fees, color: PALETTE[4] },
-        { label: "Sửa chữa đồ", value: m.repairs, color: PALETTE[5] },
+        { label: "Vệ sinh & phí thanh toán", value: m.cleaning + m.fees, color: PALETTE[3] },
+        { label: "Sửa chữa đồ", value: m.repairs, color: PALETTE[4] },
+        { label: `Quỹ dự phòng hỏng, mất ${POLICY.reserveRate * 100}%`, value: m.reserve, color: PALETTE[5] },
       ]}
     />
   );

@@ -8,6 +8,7 @@
 import { categories, getItem, getStation, items, stations, type CategorySlug } from "./catalog";
 import { orderStationId, readAllAccounts, type PayMethod } from "./demo-store";
 import { allUsers } from "./auth-store";
+import { lateDays, lateFee, POLICY } from "./policy";
 import type { Repair } from "./ops-store";
 import { getSeedData, stockCopies, type BizMembership, type BizOrder, type SeedDataset, type Stockout, type SupplySale } from "./seed-data";
 
@@ -47,7 +48,7 @@ export type Dataset = SeedDataset & { liveOrders: number };
 /** Gộp số liệu mẫu với đơn và gói hội viên thật của mọi tài khoản trên trình duyệt này. */
 export function buildDataset(now: number, includeSeed: boolean): Dataset {
   const seed = getSeedData(now);
-  const names = new Map(allUsers().map((u) => [u.id, u.name]));
+  const people = new Map(allUsers().map((u) => [u.id, u]));
   const live: BizOrder[] = [];
   const liveMembers: BizMembership[] = [];
   for (const { userId, state } of readAllAccounts()) {
@@ -57,7 +58,9 @@ export function buildDataset(now: number, includeSeed: boolean): Dataset {
         code: o.code,
         stationId: orderStationId(o),
         customerId: `live-${userId}`,
-        customerName: names.get(userId) ?? "Khách dùng thử",
+        customerName: people.get(userId)?.name ?? "Khách dùng thử",
+        customerPhone: people.get(userId)?.phone,
+        userId,
         createdAt: o.createdAt,
         pickedUpAt: o.pickedUpAt,
         dueAt: o.dueAt,
@@ -71,7 +74,13 @@ export function buildDataset(now: number, includeSeed: boolean): Dataset {
         method: o.method,
         status: o.status,
         returnPhoto: o.returnPhoto,
+        pickupPhoto: o.pickupPhoto,
         source: "live",
+        protectionTotal: o.protectionTotal ?? 0,
+        lateFee: o.lateFee ?? 0,
+        compensation:
+          state.claims.filter((c) => c.orderId === o.id && c.paidAt !== null).reduce((n, c) => n + c.amount, 0) +
+          (o.status === "lost" ? o.depositTotal : 0),
       });
     }
     for (const t of state.txs) {
@@ -107,6 +116,10 @@ export type Money = {
   rent: number;
   membership: number;
   supplies: number;
+  /** Gói bảo vệ bán kèm. */
+  protection: number;
+  /** Phí trễ hạn và bồi thường hỏng, mất đã thu. */
+  penalties: number;
   revenue: number;
   share: number;
   fees: number;
@@ -114,9 +127,22 @@ export type Money = {
   supplyCost: number;
   fixed: number;
   repairs: number;
+  /** Quỹ dự phòng bù đồ hỏng, mất không thu được. */
+  reserve: number;
   cost: number;
   profit: number;
 };
+
+/** Phí trễ của một đơn: đơn thật lấy số đã trừ vào cọc, đơn mẫu tính theo hạn trả và giờ trả. */
+export function orderLateFee(o: BizOrder) {
+  if (o.source === "live") return o.lateFee ?? 0;
+  if (o.status !== "returned") return 0;
+  return lateFee(
+    lateDays(o.dueAt, o.returnedAt),
+    o.lines.map((l) => getItem(l.itemId)!).filter(Boolean),
+    o.depositTotal,
+  );
+}
 
 function money(orders: BizOrder[], members: BizMembership[], sales: SupplySale[], repairCost: number, stationDays: number): Money {
   const paid = orders.filter((o) => o.status !== "cancelled");
@@ -124,7 +150,9 @@ function money(orders: BizOrder[], members: BizMembership[], sales: SupplySale[]
   const membership = members.reduce((n, m) => n + m.amount, 0);
   const supplies = sales.reduce((n, x) => n + x.amount, 0);
   const supplyCost = Math.round(supplies * COSTS.supplyCostRate);
-  const revenue = rent + membership + supplies;
+  const protection = paid.reduce((n, o) => n + (o.protectionTotal ?? 0), 0);
+  const penalties = paid.reduce((n, o) => n + orderLateFee(o) + (o.compensation ?? 0), 0);
+  const revenue = rent + membership + supplies + protection + penalties;
   const gateway = (m: PayMethod) => m !== "wallet";
   const fees = Math.round(
     (paid.filter((o) => gateway(o.method)).reduce((n, o) => n + o.rentTotal, 0) + members.filter((m) => gateway(m.method)).reduce((n, m) => n + m.amount, 0)) *
@@ -133,8 +161,25 @@ function money(orders: BizOrder[], members: BizMembership[], sales: SupplySale[]
   const share = Math.round(revenue * COSTS.revenueShare);
   const cleaning = paid.filter((o) => o.returnedAt !== null).reduce((n, o) => n + o.lines.length, 0) * COSTS.cleaningPerRental;
   const fixed = Math.round((MONTHLY_FIXED / 30) * stationDays);
-  const cost = share + fees + cleaning + supplyCost + fixed + repairCost;
-  return { rent, membership, supplies, revenue, share, fees, cleaning, supplyCost, fixed, repairs: repairCost, cost, profit: revenue - cost };
+  const reserve = Math.round(revenue * POLICY.reserveRate);
+  const cost = share + fees + cleaning + supplyCost + fixed + repairCost + reserve;
+  return {
+    rent,
+    membership,
+    supplies,
+    protection,
+    penalties,
+    revenue,
+    share,
+    fees,
+    cleaning,
+    supplyCost,
+    fixed,
+    repairs: repairCost,
+    reserve,
+    cost,
+    profit: revenue - cost,
+  };
 }
 
 export type ItemStat = {
@@ -236,7 +281,7 @@ export function computeStats(data: Dataset, f: Filter, now: number, opsRepairs: 
   const collected = paid.reduce((n, o) => n + o.depositTotal, 0);
   const refunded = data.orders
     .filter((o) => atStation(o.stationId, f) && o.returnedAt !== null && inRange(o.returnedAt, f))
-    .reduce((n, o) => n + o.depositTotal, 0);
+    .reduce((n, o) => n + o.depositTotal - orderLateFee(o), 0);
   const held = data.orders
     .filter((o) => atStation(o.stationId, f) && (o.status === "paid" || o.status === "picked_up"))
     .reduce((n, o) => n + o.depositTotal, 0);

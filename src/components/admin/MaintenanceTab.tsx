@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { formatVND, getItem, getStation, stations, type CategorySlug } from "@/lib/catalog";
 import { buildDataset } from "@/lib/analytics";
-import { formatTime, useDemo } from "@/lib/demo-store";
+import { fileDamageClaim, formatTime, useDemo } from "@/lib/demo-store";
+import { POLICY } from "@/lib/policy";
+import { PhotoThumb, PhotoViewer, type ViewerData } from "./CustomerTools";
+import { CustomerCases } from "./CustomerCases";
 import { initialLockers } from "@/lib/lockers";
 import {
   FAULT_REASONS,
@@ -48,7 +51,8 @@ export function MaintenanceTab({ now }: { now: number }) {
   useDemo();
   const ops = useOps();
   const [stationId, setStationId] = useState<string | null>(null);
-  const [damaging, setDamaging] = useState<string | null>(null);
+  const [grading, setGrading] = useState<Grading | null>(null);
+  const [viewer, setViewer] = useState<ViewerData | null>(null);
   const [lockForm, setLockForm] = useState({ station: stations[0].id, locker: "1", reason: "stuck" as FaultReason });
 
   const at = (id: string) => stationId === null || stationId === id;
@@ -113,27 +117,52 @@ export function MaintenanceTab({ now }: { now: number }) {
 
       <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         {/* Kiểm tra sau trả */}
-        <Card title="Kiểm tra đồ sau khi khách trả" sub="Xem ảnh khách chụp lúc trả. Tốt thì cho thuê tiếp, có vấn đề thì chuyển sang sửa và tạm ngừng cho thuê chiếc đó.">
+        <Card title="Kiểm tra đồ sau khi khách trả" sub="Bấm vào ảnh để xem ảnh lúc nhận, lúc trả và liên hệ khách. Chấm mức theo bảng phí: hao mòn miễn phí, hỏng nhẹ trừ 10–30% cọc, hỏng nặng thu tối đa bằng giá trị món.">
           {queue.length === 0 ? (
             <Empty text="Đã kiểm tra hết đồ vừa trả." />
           ) : (
             <ul className="space-y-2">
               {queue.slice(0, 8).map(({ o, l, key }) => {
                 const item = getItem(l.itemId)!;
-                const photo = o.returnPhoto;
+                const unit = { stationId: o.stationId, lockerId: l.lockerId, itemId: l.itemId, orderCode: o.code };
+                const g = grading?.key === key ? grading : null;
+                const lightAmount = g ? Math.round((l.deposit * g.rate) / 1000) * 1000 : 0;
+                const covered = (o.protectionTotal ?? 0) > 0;
+                const openViewer = () =>
+                  setViewer({
+                    title: `${item.name} · đơn ${o.code}`,
+                    itemId: l.itemId,
+                    pickupPhoto: o.source === "live" ? o.pickupPhoto : "sample",
+                    returnPhoto: o.returnPhoto,
+                    customerName: o.customerName,
+                    customerPhone: o.customerPhone,
+                    note: `Trả lúc ${o.returnedAt ? formatTime(o.returnedAt) : ""} tại ${getStation(o.stationId).name}, ngăn #${l.lockerId}. Cọc món này ${formatVND(l.deposit)}${covered ? ", khách có gói bảo vệ" : ""}.`,
+                    message: `RentNear xin chào, nhân viên đang kiểm tra ${item.name} bạn vừa trả (đơn ${o.code}). Mình muốn trao đổi thêm về tình trạng đồ.`,
+                  });
+
+                function submit() {
+                  if (!g) return;
+                  const amount = g.level === "light" ? lightAmount : Math.min(item.retailPrice, Math.max(0, Number(g.amount) || 0));
+                  inspect(key, "damaged", unit, g.issue);
+                  if (o.source === "live" && o.userId) {
+                    const label = g.level === "light" ? `Hỏng nhẹ (${Math.round(g.rate * 100)}% cọc)` : "Hỏng nặng";
+                    fileDamageClaim(o.userId, o.id, l.itemId, g.level, amount, `${label} · ${item.name}: ${REPAIR_ISSUES[g.issue].label.toLowerCase()}`);
+                  }
+                  setGrading(null);
+                }
+
                 return (
                   <li key={key} className="rounded-xl border border-slate-200 p-3">
                     <div className="flex gap-3">
-                      {photo && photo !== "sample" ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={photo} alt="Ảnh khách chụp lúc trả" className="size-16 shrink-0 rounded-lg object-cover" />
-                      ) : (
-                        <ItemPhoto item={item} size={64} className="size-16 shrink-0 rounded-lg" />
-                      )}
+                      <button type="button" onClick={openViewer} className="relative shrink-0" aria-label="Xem ảnh khách chụp lúc nhận và lúc trả">
+                        <PhotoThumb photo={o.returnPhoto} itemId={l.itemId} size={64} className="size-16 rounded-lg" />
+                        <span className="absolute bottom-0.5 right-0.5 rounded bg-slate-900/70 px-1 text-[9px] font-semibold text-white">🔍 Ảnh</span>
+                      </button>
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">
                           {o.source === "live" ? <span className="mr-1 rounded bg-amber-300 px-1 text-[10px] font-bold text-amber-950">MỚI</span> : null}
                           {item.name}
+                          {covered ? <span className="ml-1 text-[11px] text-brand-700">🛡️ có gói bảo vệ</span> : null}
                         </p>
                         <p className="text-xs text-slate-500">
                           {getStation(o.stationId).name} · ngăn #{l.lockerId} · đơn {o.code}
@@ -143,38 +172,92 @@ export function MaintenanceTab({ now }: { now: number }) {
                           {o.customerName ? ` · ${o.customerName}` : ""}
                           {o.dueAt && o.returnedAt && o.returnedAt > o.dueAt ? <span className="text-amber-600"> · trả trễ</span> : null}
                         </p>
+                        <button type="button" onClick={openViewer} className="mt-0.5 text-[11px] font-medium text-brand-700">
+                          Xem ảnh {o.customerPhone ? "và liên hệ khách" : "lúc nhận, lúc trả"} ›
+                        </button>
                       </div>
                     </div>
-                    {damaging === key ? (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {(Object.keys(REPAIR_ISSUES) as RepairIssue[]).map((issue) => (
-                          <button
-                            key={issue}
-                            type="button"
-                            onClick={() => {
-                              inspect(key, "damaged", { stationId: o.stationId, lockerId: l.lockerId, itemId: l.itemId, orderCode: o.code }, issue);
-                              setDamaging(null);
-                            }}
-                            className="rounded-full bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 ring-1 ring-rose-200"
-                          >
-                            {REPAIR_ISSUES[issue].label} · ~{formatVND(REPAIR_ISSUES[issue].cost)}
+                    {g ? (
+                      <div className="mt-2 space-y-2 rounded-xl bg-slate-50 p-2.5 text-xs">
+                        <div className="flex gap-1.5">
+                          {(["light", "heavy"] as const).map((lv) => (
+                            <button
+                              key={lv}
+                              type="button"
+                              onClick={() => setGrading({ ...g, level: lv })}
+                              className={`flex-1 rounded-full py-1.5 font-semibold ring-1 ${g.level === lv ? "bg-rose-600 text-white ring-rose-600" : "bg-white text-rose-700 ring-rose-200"}`}
+                            >
+                              {lv === "light" ? "Hỏng nhẹ" : "Hỏng nặng"}
+                            </button>
+                          ))}
+                        </div>
+                        {g.level === "light" ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-slate-500">Trừ</span>
+                            {POLICY.lightRates.map((r) => (
+                              <button
+                                key={r}
+                                type="button"
+                                onClick={() => setGrading({ ...g, rate: r })}
+                                className={`rounded-full px-2.5 py-1 font-semibold ring-1 ${g.rate === r ? "bg-slate-800 text-white ring-slate-800" : "bg-white text-slate-700 ring-slate-200"}`}
+                              >
+                                {Math.round(r * 100)}%
+                              </button>
+                            ))}
+                            <span className="ml-auto font-semibold">{covered ? "Miễn phí (gói bảo vệ)" : formatVND(lightAmount)}</span>
+                          </div>
+                        ) : (
+                          <label className="flex items-center gap-2">
+                            <span className="shrink-0 text-slate-500">Thu bồi thường</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={item.retailPrice}
+                              step={10000}
+                              value={g.amount}
+                              onChange={(e) => setGrading({ ...g, amount: e.target.value })}
+                              className="w-full min-w-0 rounded-lg border border-slate-200 px-2 py-1"
+                              aria-label="Số tiền bồi thường"
+                            />
+                            <span className="shrink-0 text-slate-400">tối đa {formatVND(item.retailPrice)}</span>
+                          </label>
+                        )}
+                        <select
+                          value={g.issue}
+                          onChange={(e) => setGrading({ ...g, issue: e.target.value as RepairIssue })}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1"
+                          aria-label="Việc cần sửa"
+                        >
+                          {(Object.keys(REPAIR_ISSUES) as RepairIssue[]).map((issue) => (
+                            <option key={issue} value={issue}>
+                              Chuyển sửa: {REPAIR_ISSUES[issue].label} · ~{formatVND(REPAIR_ISSUES[issue].cost)}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="flex gap-2">
+                          <button type="button" onClick={submit} className="flex-1 rounded-full bg-rose-600 py-1.5 font-semibold text-white">
+                            {o.source === "live" ? "Ghi nhận và báo khách bồi thường" : "Ghi nhận (đơn mẫu)"}
                           </button>
-                        ))}
-                        <button type="button" onClick={() => setDamaging(null)} className="px-2 text-xs text-slate-500">
-                          Huỷ
-                        </button>
+                          <button type="button" onClick={() => setGrading(null)} className="px-2 text-slate-500">
+                            Huỷ
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <div className="mt-2 flex gap-2">
                         <button
                           type="button"
-                          onClick={() => inspect(key, "ok", { stationId: o.stationId, lockerId: l.lockerId, itemId: l.itemId, orderCode: o.code })}
+                          onClick={() => inspect(key, "ok", unit)}
                           className="flex-1 rounded-full bg-emerald-600 py-1.5 text-xs font-semibold text-white"
                         >
-                          ✓ Tốt, cho thuê tiếp
+                          ✓ Hao mòn bình thường
                         </button>
-                        <button type="button" onClick={() => setDamaging(key)} className="flex-1 rounded-full border border-rose-300 py-1.5 text-xs font-semibold text-rose-700">
-                          Có vấn đề
+                        <button
+                          type="button"
+                          onClick={() => setGrading({ key, level: "light", rate: 0.1, amount: String(item.retailPrice), issue: "missing_part" })}
+                          className="flex-1 rounded-full border border-rose-300 py-1.5 text-xs font-semibold text-rose-700"
+                        >
+                          Chấm mức hỏng
                         </button>
                       </div>
                     )}
@@ -229,6 +312,8 @@ export function MaintenanceTab({ now }: { now: number }) {
           ) : null}
         </Card>
       </div>
+
+      <CustomerCases now={now} onView={setViewer} />
 
       <div className="grid gap-4 xl:grid-cols-[3fr_2fr] [&>*]:min-w-0">
         {/* Bảo dưỡng định kỳ */}
@@ -359,9 +444,13 @@ export function MaintenanceTab({ now }: { now: number }) {
           ) : null}
         </Card>
       </div>
+
+      {viewer ? <PhotoViewer data={viewer} onClose={() => setViewer(null)} /> : null}
     </div>
   );
 }
+
+type Grading = { key: string; level: "light" | "heavy"; rate: number; amount: string; issue: RepairIssue };
 
 function Card({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (

@@ -30,6 +30,7 @@ const ORDER_STYLE: Record<Order["status"], string> = {
   picked_up: "bg-sky-100 text-sky-800",
   returned: "bg-gray-100 text-gray-600",
   cancelled: "bg-gray-100 text-gray-400",
+  lost: "bg-rose-100 text-rose-700",
 };
 
 /**
