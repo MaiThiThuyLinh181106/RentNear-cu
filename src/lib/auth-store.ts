@@ -1,8 +1,8 @@
 /**
  * Tài khoản demo, lưu trên trình duyệt (localStorage).
  * Khách đăng ký bằng tên và số điện thoại, xác thực bằng mã OTP giả lập hiện ngay trên màn hình
- * (không gửi SMS thật). Phiên quản lý tách riêng khỏi phiên khách, nên có thể mở trang quản trị
- * ở một tab và thuê đồ ở tab khác trên cùng trình duyệt.
+ * (không gửi SMS thật). Mỗi lúc chỉ có một phiên: hoặc khách, hoặc quản lý. Đăng nhập khách thì
+ * phiên quản lý bị đăng xuất và ngược lại, nên tài khoản khách không bao giờ vào được trang quản trị.
  */
 
 import { useSyncExternalStore } from "react";
@@ -36,6 +36,8 @@ function read(): AuthState {
   try {
     const raw = window.localStorage.getItem(KEY);
     cache = raw ? { ...initialState(), ...(JSON.parse(raw) as Partial<AuthState>) } : initialState();
+    // Dữ liệu cũ có thể còn cả phiên khách lẫn phiên quản lý: giữ phiên khách, bỏ phiên quản lý.
+    if (cache.admin && cache.currentId) cache = { ...cache, admin: false };
   } catch {
     cache = initialState();
   }
@@ -123,11 +125,11 @@ export function register(name: string, phone: string): User {
   const s = read();
   const existing = s.users.find((u) => u.phone === phone);
   if (existing) {
-    setState({ ...s, currentId: existing.id });
+    setState({ ...s, currentId: existing.id, admin: false });
     return existing;
   }
   const user: User = { id: uid(), name: name.trim(), phone, createdAt: Date.now() };
-  setState({ ...s, users: [...s.users, user], currentId: user.id });
+  setState({ ...s, users: [...s.users, user], currentId: user.id, admin: false });
   return user;
 }
 
@@ -135,7 +137,7 @@ export function login(phone: string): User | null {
   const s = read();
   const user = s.users.find((u) => u.phone === phone);
   if (!user) return null;
-  setState({ ...s, currentId: user.id });
+  setState({ ...s, currentId: user.id, admin: false });
   return user;
 }
 
@@ -143,8 +145,14 @@ export function logout() {
   setState({ ...read(), currentId: null });
 }
 
+/** Đăng nhập quản lý: đăng xuất khách đang dùng trên trình duyệt này. */
 export function adminLogin() {
-  setState({ ...read(), admin: true });
+  setState({ ...read(), admin: true, currentId: null });
+}
+
+/** Số điện thoại của tài khoản quản lý, không dùng để đăng ký tài khoản khách. */
+export function isAdminPhone(phone: string) {
+  return phone === ADMIN_ACCOUNT.phone;
 }
 
 export function adminLogout() {
@@ -153,6 +161,8 @@ export function adminLogout() {
 
 /** Chỉ cho chuyển hướng về trang trong web (tránh link độc ra ngoài). */
 export function safeNext(next: string | null | undefined, fallback = "/") {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/dang-nhap")) return fallback;
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/dang-nhap") || next.startsWith("/admin")) {
+    return fallback;
+  }
   return next;
 }

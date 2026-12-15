@@ -108,10 +108,6 @@ export function AccountView() {
           <span>📖 Xem lại hướng dẫn thuê đồ</span>
           <span className="text-gray-500">›</span>
         </button>
-        <Link href="/admin" className="flex items-center justify-between p-4 text-sm">
-          <span>🛠️ Trang quản trị trạm (dành cho vận hành)</span>
-          <span className="text-gray-500">›</span>
-        </Link>
       </section>
 
       <div className="grid grid-cols-2 gap-2">

@@ -77,7 +77,7 @@ export function DashboardTab({ now }: { now: number }) {
       </p>
 
       {/* Chỉ số chính */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
         <Kpi label="Doanh thu" value={m.revenue} prev={stats.prev?.revenue} hint={`Tiền thuê ${shortVND(m.rent)} · Hội viên ${shortVND(m.membership)}`} />
         <Kpi label="Chi phí" value={m.cost} prev={stats.prev?.cost} invert hint="Chia sẻ BQL, vận hành, khấu hao, sửa chữa" />
         <Kpi
@@ -90,7 +90,7 @@ export function DashboardTab({ now }: { now: number }) {
         <Kpi label="Đơn thuê" value={stats.orders} prev={stats.prevOrders ?? undefined} count hint={`${stats.rentals} lượt đồ · ${stats.cancelled} đơn huỷ`} />
       </section>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 [&>*]:min-w-0">
         <Mini label="Khách hàng" value={stats.customers.toLocaleString("vi-VN")} sub={`${Math.round(stats.repeatRate * 100)}% quay lại thuê`} />
         <Mini label="Giá trị đơn TB" value={formatVND(Math.round(stats.avgOrder))} sub="tiền thuê / đơn" />
         <Mini label="Công suất đồ" value={`${Math.round(stats.utilization * 100)}%`} sub="thời gian đồ ở nhà khách" />
@@ -99,7 +99,7 @@ export function DashboardTab({ now }: { now: number }) {
         <Mini label="Cọc đang giữ" value={shortVND(stats.deposits.held)} sub="không tính doanh thu" />
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
+      <div className="grid gap-4 xl:grid-cols-[2fr_1fr] [&>*]:min-w-0">
         <Card
           title={days <= 31 ? "Doanh thu, chi phí và lợi nhuận theo ngày" : "Doanh thu, chi phí và lợi nhuận theo tuần"}
           right={
@@ -148,7 +148,7 @@ export function DashboardTab({ now }: { now: number }) {
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+      <div className="grid gap-4 xl:grid-cols-[3fr_2fr] [&>*]:min-w-0">
         <Card title="Hiệu quả từng trạm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">
@@ -214,7 +214,7 @@ export function DashboardTab({ now }: { now: number }) {
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+      <div className="grid gap-4 xl:grid-cols-[3fr_2fr] [&>*]:min-w-0">
         <Card title="Đồ được thuê nhiều nhất">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">
@@ -284,7 +284,7 @@ export function DashboardTab({ now }: { now: number }) {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <Card title={`Quá hạn trả (${stats.overdue.length})`}>
           {stats.overdue.length === 0 ? (
             <p className="text-sm text-slate-500">Không có đơn nào quá hạn.</p>

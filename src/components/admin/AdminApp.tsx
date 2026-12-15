@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminLogout, ADMIN_ACCOUNT, useAuth } from "@/lib/auth-store";
 import { useHydrated } from "@/lib/demo-store";
@@ -38,7 +37,7 @@ export function AdminApp() {
   const openIssues = ops.faults.filter((f) => f.fixedAt === null).length + ops.repairs.filter((r) => r.doneAt === null).length;
 
   return (
-    <div className="min-h-dvh bg-slate-100">
+    <div className="min-h-dvh overflow-x-clip bg-slate-100">
       <header className="sticky top-0 z-30 bg-brand-900 text-white shadow-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2">
@@ -70,9 +69,6 @@ export function AdminApp() {
           </nav>
           <div className="ml-auto flex items-center gap-2 text-sm">
             <span className="hidden text-white/70 md:inline">{ADMIN_ACCOUNT.name}</span>
-            <Link href="/" className="rounded-full px-3 py-1.5 text-white/80 hover:bg-white/10">
-              Về app
-            </Link>
             <button type="button" onClick={adminLogout} className="rounded-full bg-white/10 px-3 py-1.5 hover:bg-white/20">
               Đăng xuất
             </button>
@@ -80,7 +76,7 @@ export function AdminApp() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl p-4 sm:p-6">
+      <main className="mx-auto max-w-7xl overflow-x-clip p-3 sm:p-6">
         {tab === "overview" ? <DashboardTab now={now} /> : null}
         {tab === "operations" ? <OperationsTab now={now} /> : null}
         {tab === "maintenance" ? <MaintenanceTab now={now} /> : null}
