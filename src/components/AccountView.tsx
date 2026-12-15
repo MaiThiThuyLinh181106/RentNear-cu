@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { formatVND, MEMBERSHIP } from "@/lib/catalog";
+import { currentUser, formatPhone, logout, useAuth } from "@/lib/auth-store";
 import {
   buyMembership,
+  currentStation,
   formatDate,
   isMember,
   resetDemo,
@@ -18,6 +20,7 @@ import { useRouter } from "next/navigation";
 /** Bước 4: tài khoản demo, gói Hội viên và nút làm lại demo. */
 export function AccountView() {
   const state = useDemo();
+  const user = currentUser(useAuth());
   const hydrated = useHydrated();
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
@@ -35,7 +38,7 @@ export function AccountView() {
   }
 
   function reset() {
-    if (window.confirm("Xóa toàn bộ đơn thuê, giao dịch và đưa ví về 2.000.000đ?")) {
+    if (window.confirm("Xóa toàn bộ đơn thuê, giao dịch của tài khoản này và đưa ví về 2.000.000đ?")) {
       resetDemo();
       setMessage("Đã làm lại demo từ đầu.");
     }
@@ -44,13 +47,15 @@ export function AccountView() {
   return (
     <main className="flex flex-1 flex-col gap-3 p-4">
       <section className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
-        <span className="flex size-14 items-center justify-center rounded-full bg-brand-100 text-3xl" aria-hidden>
-          🙂
+        <span className="flex size-14 items-center justify-center rounded-full bg-brand-100 font-display text-xl font-bold text-brand-700" aria-hidden>
+          {initials(user?.name ?? "")}
         </span>
-        <div className="flex-1">
-          <p className="font-semibold">Cư dân dùng thử</p>
-          <p className="text-xs text-gray-500">Căn hộ B3 · Trạm RentNear B1–B6</p>
-          <p className="text-xs text-gray-500">{rentals} lượt thuê</p>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">{user?.name ?? "Khách"}</p>
+          <p className="text-xs text-gray-500">{user ? formatPhone(user.phone) : ""}</p>
+          <p className="text-xs text-gray-500">
+            Trạm {currentStation(state).name} · {rentals} lượt thuê
+          </p>
         </div>
         {member ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Hội viên</span> : null}
       </section>
@@ -109,12 +114,31 @@ export function AccountView() {
         </Link>
       </section>
 
-      <button type="button" onClick={reset} className="rounded-2xl border border-red-200 bg-white p-4 text-sm font-medium text-red-600">
-        ↺ Làm lại demo từ đầu
-      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            logout();
+            router.replace("/dang-nhap");
+          }}
+          className="rounded-2xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-700"
+        >
+          Đăng xuất
+        </button>
+        <button type="button" onClick={reset} className="rounded-2xl border border-red-200 bg-white p-4 text-sm font-medium text-red-600">
+          ↺ Làm lại demo
+        </button>
+      </div>
       <p className="text-center text-[11px] text-gray-400">
-        Dữ liệu demo chỉ lưu trên trình duyệt này. Mỗi người thử có ví và đơn thuê riêng.
+        Dữ liệu demo chỉ lưu trên trình duyệt này. Mỗi tài khoản có ví và đơn thuê riêng.
       </p>
     </main>
   );
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const last = parts[parts.length - 1][0] ?? "";
+  return (parts.length > 1 ? parts[0][0] + last : last).toUpperCase();
 }

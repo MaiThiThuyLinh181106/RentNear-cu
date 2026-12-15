@@ -5,20 +5,20 @@ import { useState } from "react";
 import { formatVND, getItem, getStation, items, stations } from "@/lib/catalog";
 import {
   formatTime,
-  isMember,
   METHOD_LABEL,
   orderStationId,
   STATUS_LABEL,
   useDemo,
-  useHydrated,
   type Order,
 } from "@/lib/demo-store";
+import { useOps } from "@/lib/ops-store";
 import { isOverdue, SLOT_LABEL, slotItemName, stationSlots, type SlotStatus } from "@/lib/station";
 
 const SLOT_STYLE: Record<SlotStatus, string> = {
   stocked: "border-brand-500 bg-brand-50 text-brand-700",
   waiting: "border-amber-400 bg-amber-50 text-amber-800",
   out: "border-sky-400 bg-sky-50 text-sky-800",
+  blocked: "border-rose-400 bg-rose-50 text-rose-800",
   empty: "border-gray-200 bg-gray-50 text-gray-400",
 };
 
@@ -30,17 +30,14 @@ const ORDER_STYLE: Record<Order["status"], string> = {
 };
 
 /**
- * Bước 5: bảng điều khiển vận hành trạm, đọc các đơn thuê demo trên trình duyệt này.
+ * Tab Vận hành trạm: tủ 40 ngăn và đơn thuê của tài khoản đang đăng nhập trên trình duyệt này.
  * Mở trang này ở tab khác trong lúc thuê đồ: tủ và đơn cập nhật ngay.
  */
-export function AdminView() {
+export function OperationsTab({ now }: { now: number }) {
   const state = useDemo();
-  const hydrated = useHydrated();
-  const [now] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
+  useOps();
   const [filter, setFilter] = useState<"all" | Order["status"]>("all");
   const [picked, setPicked] = useState<string | null>(null);
-
-  if (!hydrated) return <div className="min-h-dvh bg-slate-100" />;
 
   const station = getStation(picked ?? state.stationId);
   const stationOrders = state.orders.filter((o) => orderStationId(o) === station.id);
@@ -60,23 +57,17 @@ export function AdminView() {
   const top = [...rentCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
   return (
-    <div className="min-h-dvh bg-slate-100 p-4 sm:p-6">
+    <div>
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-gray-500">Bảng điều khiển vận hành · DEMO</p>
-          <h1 className="text-2xl font-bold">Trạm {station.name}</h1>
+          <h2 className="font-display text-xl font-bold">Trạm {station.name}</h2>
           <p className="text-sm text-slate-600">
             {station.address} · {station.spot}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link href="/" className="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm">
-            ← Về app
-          </Link>
-          <Link href={`/admin/qr?tram=${station.id}`} className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
-            In mã QR cho tủ
-          </Link>
-        </div>
+        <Link href={`/admin/qr?tram=${station.id}`} className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
+          In mã QR cho tủ
+        </Link>
       </header>
 
       <nav className="mb-4 flex flex-wrap gap-2">
@@ -99,8 +90,8 @@ export function AdminView() {
       </nav>
 
       <p className="mb-4 rounded-xl bg-brand-50 p-3 text-xs text-brand-700">
-        Số liệu lấy từ các đơn thử trên trình duyệt này. Mở trang này ở một tab khác rồi thuê đồ trong app: tủ và danh
-        sách đơn sẽ đổi ngay.
+        Tủ và đơn ở tab này lấy từ tài khoản khách đang đăng nhập trên trình duyệt này (không gồm số liệu mẫu). Mở trang
+        này ở một tab khác rồi thuê đồ trong app: tủ và danh sách đơn sẽ đổi ngay. Ngăn đỏ là ngăn đang sửa hoặc bị báo lỗi.
       </p>
 
       <section className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
@@ -110,7 +101,7 @@ export function AdminView() {
         <Stat label="Quá hạn trả" value={overdue.length} tone={overdue.length ? "red" : undefined} />
         <Stat label="Doanh thu tiền thuê" value={formatVND(revenue)} />
         <Stat label="Cọc đang giữ" value={formatVND(heldDeposit)} />
-        <Stat label="Hội viên" value={isMember(state, now) ? "Có" : "Chưa"} />
+        <Stat label="Ngăn tạm khoá" value={count("blocked")} tone={count("blocked") ? "red" : undefined} />
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
@@ -137,7 +128,7 @@ export function AdminView() {
                   }`}
                   title={`Ngăn #${slot.id} · ${SLOT_LABEL[slot.status]}${item ? ` · ${slotItemName(slot)}` : ""}${
                     slot.order ? ` · đơn ${slot.order.code}` : ""
-                  }`}
+                  }${slot.blockedReason ? ` · ${slot.blockedReason}` : ""}`}
                 >
                   <span className="text-[10px] font-semibold">
                     #{slot.id} · {slot.size}

@@ -122,3 +122,17 @@ h3 {
 .leaflet-container {
   font-family: var(--font-inter), sans-serif;
 }
+
+@keyframes slide-down {
+  from {
+    transform: translateY(-140%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.animate-slide-down {
+  animation: slide-down 0.35s ease-out;
+}
