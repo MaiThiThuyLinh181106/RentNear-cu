@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { formatVND, getItem, getStation } from "@/lib/catalog";
+import { formatVND, getItem, getStation } from "@/data/catalog";
 import {
   cancelOrder,
   CLAIM_LABEL,
@@ -15,12 +15,12 @@ import {
   useHydrated,
   type Claim,
   type Order,
-} from "@/lib/demo-store";
-import { POLICY } from "@/lib/policy";
-import { ClaimsPanel } from "./PolicyBits";
+} from "@/lib/stores/demo-store";
+import { POLICY } from "@/data/policy";
+import { ClaimsPanel } from "@/components/rent/PolicyBits";
 import { getCombo } from "@/lib/pricing";
-import { LockerFlow } from "./LockerFlow";
-import { ItemPhoto } from "@/components/ItemPhoto";
+import { LockerFlow } from "@/components/orders/LockerFlow";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 const STATUS_STYLE: Record<Order["status"], string> = {
   paid: "bg-amber-100 text-amber-800",

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { IntroGuide } from "@/components/IntroGuide";
-import { ItemCard } from "@/components/ItemCard";
-import { MiniAppHeader } from "@/components/MiniAppHeader";
-import { PromoBanner } from "@/components/PromoBanner";
-import { StationHero } from "@/components/StationHero";
-import { categories, combos, formatVND, getItem, items } from "@/lib/catalog";
-import { ItemPhoto } from "@/components/ItemPhoto";
+import { IntroGuide } from "@/components/rent/IntroGuide";
+import { ItemCard } from "@/components/rent/ItemCard";
+import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
+import { PromoBanner } from "@/components/rent/PromoBanner";
+import { StationHero } from "@/components/station/StationHero";
+import { categories, combos, formatVND, getItem, items } from "@/data/catalog";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 export default function HomePage() {
   const popular = items.filter((i) => i.popular);

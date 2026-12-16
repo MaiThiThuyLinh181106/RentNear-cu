@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { formatVND, getItem } from "@/lib/catalog";
-import { giveConsent, saveIdCard } from "@/lib/auth-store";
-import { CLAIM_LABEL, formatTime, METHOD_LABEL, payClaim, unpaidClaims, type DemoState, type PayMethod } from "@/lib/demo-store";
+import { formatVND, getItem } from "@/data/catalog";
+import { giveConsent, saveIdCard } from "@/lib/stores/auth-store";
+import { CLAIM_LABEL, formatTime, METHOD_LABEL, payClaim, unpaidClaims, type DemoState, type PayMethod } from "@/lib/stores/demo-store";
 import { shrinkImage } from "@/lib/image";
 
 /** Chụp CCCD (giả lập) khi thuê món có giá trị trên 1 triệu. Ảnh chỉ lưu trên trình duyệt này. */

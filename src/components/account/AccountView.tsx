@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { formatVND, MEMBERSHIP } from "@/lib/catalog";
-import { currentUser, formatPhone, logout, useAuth } from "@/lib/auth-store";
+import { formatVND, MEMBERSHIP } from "@/data/catalog";
+import { currentUser, formatPhone, logout, useAuth } from "@/lib/stores/auth-store";
 import {
   buyMembership,
   currentStation,
@@ -16,9 +16,9 @@ import {
   useDemo,
   useHydrated,
   type PayMethod,
-} from "@/lib/demo-store";
+} from "@/lib/stores/demo-store";
 import { useRouter } from "next/navigation";
-import { ClaimsPanel } from "./PolicyBits";
+import { ClaimsPanel } from "@/components/rent/PolicyBits";
 
 /** Bước 4: tài khoản demo, gói Hội viên và nút làm lại demo. */
 export function AccountView() {

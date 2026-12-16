@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { formatVND, getItem, getStation, items, stations } from "@/lib/catalog";
-import { allUsers, formatPhone, useAuth } from "@/lib/auth-store";
+import { formatVND, getItem, getStation, items, stations } from "@/data/catalog";
+import { allUsers, formatPhone, useAuth } from "@/lib/stores/auth-store";
 import {
   formatTime,
   METHOD_LABEL,
@@ -13,8 +13,8 @@ import {
   useDemo,
   type DemoState,
   type Order,
-} from "@/lib/demo-store";
-import { useOps } from "@/lib/ops-store";
+} from "@/lib/stores/demo-store";
+import { useOps } from "@/lib/stores/ops-store";
 import { isOverdue, SLOT_LABEL, slotItemName, stationSlots, type SlotStatus } from "@/lib/station";
 
 const SLOT_STYLE: Record<SlotStatus, string> = {

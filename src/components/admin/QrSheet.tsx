@@ -3,8 +3,8 @@
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { getItem, getStation, stations } from "@/lib/catalog";
-import { initialLockers } from "@/lib/lockers";
+import { getItem, getStation, stations } from "@/data/catalog";
+import { initialLockers } from "@/data/lockers";
 
 const noopSubscribe = () => () => {};
 

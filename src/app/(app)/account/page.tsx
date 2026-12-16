@@ -1,5 +1,5 @@
-import { AccountView } from "@/components/AccountView";
-import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { AccountView } from "@/components/account/AccountView";
+import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
 
 export default function AccountPage() {
   return (

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { MiniAppHeader } from "@/components/MiniAppHeader";
-import { StationLanding } from "@/components/StationLanding";
-import { stations } from "@/lib/catalog";
+import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
+import { StationLanding } from "@/components/station/StationLanding";
+import { stations } from "@/data/catalog";
 
 /** Trang mở ra khi khách quét mã QR lớn dán ở sảnh một trạm. */
 export function generateStaticParams() {

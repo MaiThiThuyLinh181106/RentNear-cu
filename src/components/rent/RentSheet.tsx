@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { formatVND } from "@/lib/catalog";
-import { available, quoteFor, setDraft, useDemo, useHydrated } from "@/lib/demo-store";
+import { formatVND } from "@/data/catalog";
+import { available, quoteFor, setDraft, useDemo, useHydrated } from "@/lib/stores/demo-store";
 import { MAX_DAYS } from "@/lib/pricing";
-import { ItemPhoto } from "@/components/ItemPhoto";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 /**
  * Nút "Thuê ngay" + bảng chọn số ngày và xem giá (bước 1 của quy trình thuê).

@@ -23,7 +23,7 @@ Thiết kế cho điện thoại; trên máy tính hiển thị trong khung rộ
 
 Mỗi trạm có 40 ngăn, đơn thuê và số đồ còn trống được tính riêng theo trạm.
 Mã QR dán trên ngăn mở `/tram/<trạm>/tu/<số ngăn>`.
-Tọa độ và vị trí đặt tủ trong tòa nhà là số liệu mẫu, sửa trong `src/lib/catalog.ts` (mảng `stations`).
+Tọa độ và vị trí đặt tủ trong tòa nhà là số liệu mẫu, sửa trong `src/data/catalog.ts` (mảng `stations`).
 
 Bản đồ dùng Leaflet với nền OpenStreetMap: miễn phí, không cần tài khoản hay API key.
 Nút **Tìm tủ gần tôi** dùng định vị của trình duyệt để xếp các trạm theo khoảng cách.
@@ -37,7 +37,7 @@ Nút **Tìm tủ gần tôi** dùng định vị của trình duyệt để xế
 
 ## Chính sách cọc, hỏng và mất đồ
 
-Bảng phí công khai ở trang `/chinh-sach` (đọc được cả khi chưa đăng nhập). Các con số nằm trong `src/lib/policy.ts`.
+Bảng phí công khai ở trang `/chinh-sach` (đọc được cả khi chưa đăng nhập). Các con số nằm trong `src/data/policy.ts`.
 
 - **Cọc theo giá trị món:** dưới 1 triệu cọc 50%, 1–3 triệu cọc 60%, từ 3 triệu cọc 80% (máy chiếu 4 triệu, máy ảnh 12 triệu).
 - **Xác minh:** OTP số điện thoại khi đăng ký. Món trên 1 triệu chụp thêm CCCD một lần (bản demo: ảnh chỉ lưu trên trình duyệt). Khi đăng ký, khách đồng ý bồi thường theo bảng phí và cho lưu số điện thoại, ảnh CCCD chỉ để liên hệ bồi thường (Nghị định 13/2023/NĐ-CP).
@@ -70,11 +70,11 @@ Vào `/admin`, đăng nhập bằng số **0900 000 000** (OTP cũng hiện trê
 Khách có thể báo lỗi ngăn tủ (không mở được, kẹt, bẩn) ngay ở màn hình mở tủ hoặc khi quét QR.
 
 **Dữ liệu mẫu:** để bảng thống kê có số liệu, web tự sinh khoảng 3 tháng đơn thuê mẫu cho 4 trạm
-(`src/lib/seed-data.ts`, cố định theo ngày nên lần nào mở cũng giống nhau). Đơn khách thật đặt trong demo
+(`src/data/seed-data.ts`, cố định theo ngày nên lần nào mở cũng giống nhau). Đơn khách thật đặt trong demo
 được cộng thêm và có nhãn **MỚI**. Các giả định chi phí lấy từ tiểu luận, sửa ở `COSTS` trong `src/lib/analytics.ts`.
 Dữ liệu mẫu được chỉnh để mỗi trạm lãi khoảng 30–70 triệu/tháng (tháng đầu thấp, tăng dần; Royal City và
 Times City đông khách hơn). Mức cầu từng trạm ở `STATION_FACTOR`, số bản mỗi món ở `STOCK_COPIES` và số đơn
-cơ bản mỗi ngày ở `BASE_ORDERS_PER_DAY`, đều trong `src/lib/seed-data.ts`.
+cơ bản mỗi ngày ở `BASE_ORDERS_PER_DAY`, đều trong `src/data/seed-data.ts`.
 
 ## Giao diện
 
@@ -86,7 +86,7 @@ cơ bản mỗi ngày ở `BASE_ORDERS_PER_DAY`, đều trong `src/lib/seed-data
 
 Ảnh món đồ lấy từ [Unsplash](https://unsplash.com/license) (dùng miễn phí, kể cả mục đích thương mại, không bắt buộc ghi nguồn).
 Ảnh được tải thẳng từ máy chủ ảnh của Unsplash theo đúng cỡ cần hiển thị.
-Mã ảnh và tên tác giả nằm ở trường `photo` của từng món trong `src/lib/catalog.ts`; muốn đổi ảnh thì thay mã ảnh ở đó.
+Mã ảnh và tên tác giả nằm ở trường `photo` của từng món trong `src/data/catalog.ts`; muốn đổi ảnh thì thay mã ảnh ở đó.
 
 ## Công nghệ
 
@@ -102,9 +102,9 @@ npm run dev
 
 Mở http://localhost:3000 (giao diện người dùng) và http://localhost:3000/admin (quản trị trạm).
 
-Chưa có database thì app vẫn chạy bằng dữ liệu mẫu trong `src/lib/catalog.ts`.
+Chưa có database thì app vẫn chạy bằng dữ liệu mẫu trong `src/data/catalog.ts`.
 
-Ví, đơn thuê, gói hội viên của người dùng thử được lưu ngay trên trình duyệt của họ (`src/lib/demo-store.ts`),
+Ví, đơn thuê, gói hội viên của người dùng thử được lưu ngay trên trình duyệt của họ (`src/lib/stores/demo-store.ts`),
 nên mỗi người có dữ liệu riêng và không cần database. Vào **Tài khoản → Làm lại demo** để bắt đầu lại.
 
 ## Kết nối database (Neon, miễn phí)
@@ -128,21 +128,33 @@ npm run db:seed   # nạp danh mục đồ + 40 ngăn tủ (chạy lại để r
 ## Cấu trúc
 
 ```
-src/app/(app)/      các màn hình trong khung điện thoại (trang chủ, danh mục, chi tiết, combo, thanh toán, đơn thuê, ví, tài khoản)
-src/app/admin/      trang quản trị: tổng quan doanh thu, vận hành trạm, bảo trì
-src/app/dang-nhap/  đăng nhập / đăng ký bằng tên + SĐT, OTP giả lập
-src/components/admin/  các tab và biểu đồ của trang quản trị
-src/lib/auth-store.ts   tài khoản khách và phiên Admin (localStorage)
-src/lib/ops-store.ts    kiểm tra sau trả, sửa chữa, bảo dưỡng, ngăn tủ báo lỗi
-src/lib/seed-data.ts    sinh 3 tháng đơn thuê mẫu cho bảng thống kê
-src/lib/analytics.ts    tính doanh thu, chi phí, lợi nhuận và các chỉ số
-src/components/     thanh tiêu đề, thanh điều hướng, thẻ món đồ
-src/lib/catalog.ts  danh mục đồ, giá, combo, gói hội viên, 4 trạm tủ
-src/lib/station.ts  trạng thái từng ngăn tủ, khoảng cách đến trạm
-src/components/StationMap.tsx  bản đồ Leaflet + OpenStreetMap
-src/lib/lockers.ts  cách xếp đồ vào 40 ngăn tủ
-src/lib/pricing.ts  cách tính tiền thuê, ưu đãi (lượt đầu miễn phí, combo, hội viên) và tiền cọc
-src/lib/demo-store.ts  trạng thái demo của từng tài khoản: ví ảo, đơn thuê, giao dịch
-src/db/             schema database và kết nối
-scripts/seed.ts     nạp dữ liệu mẫu
+src/
+├── app/                    các trang (App Router)
+│   ├── (app)/              màn hình khách trong khung điện thoại: trang chủ, danh mục, món, combo,
+│   │                       thanh toán, đơn thuê, ví, tài khoản, trạm, quét mã ngăn tủ
+│   ├── admin/              trang quản trị (Tổng quan, Vận hành trạm, Bảo trì) và trang in mã QR
+│   ├── chinh-sach/         bảng phí cọc, hỏng, mất đồ (công khai)
+│   └── dang-nhap/          đăng nhập, đăng ký bằng tên + SĐT, OTP giả lập
+├── components/
+│   ├── ui/                 khung chung: thanh tiêu đề, thanh điều hướng, lớp phủ, ảnh món, biểu tượng
+│   ├── station/            tìm trạm, bản đồ Leaflet, trang trạm
+│   ├── rent/               thẻ món, chọn ngày thuê, thanh toán, hướng dẫn, gói bảo vệ, CCCD
+│   ├── orders/             đơn thuê, mở tủ lấy và trả đồ, quét mã ngăn, báo lỗi ngăn
+│   ├── account/            tài khoản, ví
+│   ├── auth/               màn đăng nhập, chặn trang khi chưa đăng nhập
+│   └── admin/              các tab, biểu đồ, xem ảnh và liên hệ khách của trang quản trị
+├── data/                   dữ liệu và số liệu cấu hình, sửa ở đây khi muốn đổi con số
+│   ├── catalog.ts          danh mục đồ, giá, combo, gói hội viên, 4 trạm tủ
+│   ├── policy.ts           cọc, phí trễ, bảng phí hỏng, gói bảo vệ, quỹ dự phòng
+│   ├── lockers.ts          cách xếp đồ vào 40 ngăn tủ
+│   └── seed-data.ts        sinh 3 tháng đơn thuê mẫu cho trang quản trị
+├── lib/                    xử lý nghiệp vụ
+│   ├── stores/             dữ liệu lưu trên trình duyệt: tài khoản, đơn thuê và ví, vận hành trạm
+│   ├── pricing.ts          tính tiền thuê, ưu đãi và tiền cọc
+│   ├── analytics.ts        doanh thu, chi phí, lợi nhuận và các chỉ số (chi phí ở COSTS)
+│   ├── station.ts          trạng thái ngăn tủ, khoảng cách đến trạm
+│   └── image.ts            thu nhỏ ảnh chụp
+└── db/                     schema database và kết nối (chưa bắt buộc)
+public/qr/                  ảnh mã QR mở link demo
+scripts/seed.ts             nạp dữ liệu mẫu vào database
 ```

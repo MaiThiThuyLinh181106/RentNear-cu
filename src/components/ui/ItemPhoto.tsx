@@ -1,4 +1,4 @@
-import { itemPhotoUrl, type Item } from "@/lib/catalog";
+import { itemPhotoUrl, type Item } from "@/data/catalog";
 
 /**
  * Ảnh thật của món đồ (Unsplash). Ảnh được cắt sẵn đúng cỡ trên máy chủ của Unsplash

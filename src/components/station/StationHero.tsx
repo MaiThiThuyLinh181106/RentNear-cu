@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { currentStation, useDemo, useHydrated } from "@/lib/demo-store";
-import { stations } from "@/lib/catalog";
-import { ChevronRightIcon, MapPinIcon } from "./Icons";
+import { currentStation, useDemo, useHydrated } from "@/lib/stores/demo-store";
+import { stations } from "@/data/catalog";
+import { ChevronRightIcon, MapPinIcon } from "@/components/ui/Icons";
 
 /** Đầu trang chủ: trạm đang chọn, nút đổi trạm và 3 bước thuê. */
 export function StationHero() {

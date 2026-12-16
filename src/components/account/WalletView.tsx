@@ -1,7 +1,7 @@
 "use client";
 
-import { formatVND } from "@/lib/catalog";
-import { formatTime, heldDeposit, METHOD_LABEL, topUp, useDemo, useHydrated, type TxType } from "@/lib/demo-store";
+import { formatVND } from "@/data/catalog";
+import { formatTime, heldDeposit, METHOD_LABEL, topUp, useDemo, useHydrated, type TxType } from "@/lib/stores/demo-store";
 
 const TX_ICON: Record<TxType, string> = {
   topup: "➕",

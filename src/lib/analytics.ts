@@ -5,12 +5,12 @@
  * Tiền cọc KHÔNG tính vào doanh thu (cọc được hoàn khi khách trả đồ), chỉ theo dõi riêng.
  */
 
-import { categories, getItem, getStation, items, stations, type CategorySlug } from "./catalog";
-import { orderStationId, readAllAccounts, type PayMethod } from "./demo-store";
-import { allUsers } from "./auth-store";
-import { lateDays, lateFee, POLICY } from "./policy";
-import type { Repair } from "./ops-store";
-import { getSeedData, stockCopies, type BizMembership, type BizOrder, type SeedDataset, type Stockout, type SupplySale } from "./seed-data";
+import { categories, getItem, getStation, items, stations, type CategorySlug } from "@/data/catalog";
+import { orderStationId, readAllAccounts, type PayMethod } from "@/lib/stores/demo-store";
+import { allUsers } from "@/lib/stores/auth-store";
+import { lateDays, lateFee, POLICY } from "@/data/policy";
+import type { Repair } from "@/lib/stores/ops-store";
+import { getSeedData, stockCopies, type BizMembership, type BizOrder, type SeedDataset, type Stockout, type SupplySale } from "@/data/seed-data";
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;

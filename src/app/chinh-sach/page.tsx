@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { formatVND, items } from "@/lib/catalog";
-import { DAMAGE_LEVELS, DEPOSIT_TIERS, POLICY } from "@/lib/policy";
+import { formatVND, items } from "@/data/catalog";
+import { DAMAGE_LEVELS, DEPOSIT_TIERS, POLICY } from "@/data/policy";
 
 export const metadata: Metadata = { title: "RentNear – Chính sách cọc, hỏng và mất đồ" };
 

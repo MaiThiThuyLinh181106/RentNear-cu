@@ -1,5 +1,5 @@
-import { MiniAppHeader } from "@/components/MiniAppHeader";
-import { WalletView } from "@/components/WalletView";
+import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
+import { WalletView } from "@/components/account/WalletView";
 
 export default function WalletPage() {
   return (

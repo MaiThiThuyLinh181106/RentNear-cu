@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { ItemCard } from "@/components/ItemCard";
-import { MiniAppHeader } from "@/components/MiniAppHeader";
-import { categories, getCategory, itemsByCategory } from "@/lib/catalog";
+import { ItemCard } from "@/components/rent/ItemCard";
+import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
+import { categories, getCategory, itemsByCategory } from "@/data/catalog";
 
 export function generateStaticParams() {
   return categories.map((c) => ({ slug: c.slug }));

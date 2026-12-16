@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeftIcon } from "./Icons";
+import { ChevronLeftIcon } from "@/components/ui/Icons";
 
 /** Thanh tiêu đề kiểu Mini App: nút quay lại, tiêu đề, nhãn DEMO và "viên nhộng" điều khiển. */
 export function MiniAppHeader({ title, backHref }: { title: string; backHref?: string }) {

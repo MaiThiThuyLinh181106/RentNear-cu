@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { formatVND } from "@/lib/catalog";
-import { markIntroSeen, START_BALANCE, useDemo, useHydrated } from "@/lib/demo-store";
-import { FullScreen } from "./Overlay";
+import { formatVND } from "@/data/catalog";
+import { markIntroSeen, START_BALANCE, useDemo, useHydrated } from "@/lib/stores/demo-store";
+import { FullScreen } from "@/components/ui/Overlay";
 
 const STEPS = [
   {

@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { formatVND, getItem, getStation } from "@/lib/catalog";
-import { setStation, STATUS_LABEL, useDemo, useHydrated, type Order } from "@/lib/demo-store";
+import { formatVND, getItem, getStation } from "@/data/catalog";
+import { setStation, STATUS_LABEL, useDemo, useHydrated, type Order } from "@/lib/stores/demo-store";
 import { stationSlots } from "@/lib/station";
-import { useOps } from "@/lib/ops-store";
-import { LockerFlow } from "./LockerFlow";
-import { RentSheet } from "./RentSheet";
-import { ItemPhoto } from "@/components/ItemPhoto";
-import { FaultReport } from "./FaultReport";
+import { useOps } from "@/lib/stores/ops-store";
+import { LockerFlow } from "@/components/orders/LockerFlow";
+import { RentSheet } from "@/components/rent/RentSheet";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
+import { FaultReport } from "@/components/orders/FaultReport";
 
 /**
  * Bước 5: màn hình khi khách quét mã QR in trên một ngăn tủ.

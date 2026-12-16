@@ -1,4 +1,4 @@
-import { items, type LockerSize } from "./catalog";
+import { items, type LockerSize } from "@/data/catalog";
 
 export const LOCKER_LAYOUT: Record<LockerSize, number> = { S: 10, M: 20, L: 10 };
 

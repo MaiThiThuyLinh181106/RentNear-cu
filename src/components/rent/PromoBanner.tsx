@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { formatVND, getItem, MEMBERSHIP } from "@/lib/catalog";
-import { activeOrders, useDemo, useHydrated } from "@/lib/demo-store";
-import { ItemPhoto } from "./ItemPhoto";
+import { formatVND, getItem, MEMBERSHIP } from "@/data/catalog";
+import { activeOrders, useDemo, useHydrated } from "@/lib/stores/demo-store";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 /** Dải thông báo ở trang chủ: đơn đang chờ lấy, lượt thuê miễn phí hoặc gói hội viên. */
 export function PromoBanner() {

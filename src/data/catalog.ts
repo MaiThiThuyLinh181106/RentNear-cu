@@ -1,6 +1,6 @@
 // Dữ liệu mẫu của trạm demo. Đây cũng là nguồn để seed database (scripts/seed.ts).
 
-import { depositFor } from "./policy";
+import { depositFor } from "@/data/policy";
 
 export type CategorySlug = "nha-cua" | "da-ngoai" | "su-kien" | "giai-tri" | "am-thuc";
 
@@ -20,7 +20,7 @@ export type Item = {
   category: CategorySlug;
   emoji: string;
   pricePerDay: number; // VNĐ
-  deposit: number; // VNĐ, tạm giữ và hoàn khi trả; tính theo giá trị món (src/lib/policy.ts)
+  deposit: number; // VNĐ, tạm giữ và hoàn khi trả; tính theo giá trị món (src/data/policy.ts)
   retailPrice: number; // VNĐ, giá mua mới để so sánh "Thuê vs Mua"
   tier: Tier;
   lockerSize: LockerSize;

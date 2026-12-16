@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminLogout, ADMIN_ACCOUNT, useAuth } from "@/lib/auth-store";
-import { sweepAllAccounts, useHydrated } from "@/lib/demo-store";
-import { useOps } from "@/lib/ops-store";
+import { adminLogout, ADMIN_ACCOUNT, useAuth } from "@/lib/stores/auth-store";
+import { sweepAllAccounts, useHydrated } from "@/lib/stores/demo-store";
+import { useOps } from "@/lib/stores/ops-store";
 import { LoginView } from "@/components/auth/LoginView";
 import { DashboardTab } from "./DashboardTab";
 import { MaintenanceTab } from "./MaintenanceTab";

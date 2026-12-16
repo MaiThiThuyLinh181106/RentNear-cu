@@ -5,7 +5,7 @@ import * as schema from "./schema";
 
 /**
  * Kết nối Postgres (Neon). Trả về null khi chưa cấu hình DATABASE_URL,
- * để app vẫn chạy được bằng dữ liệu mẫu trong src/lib/catalog.ts.
+ * để app vẫn chạy được bằng dữ liệu mẫu trong src/data/catalog.ts.
  */
 export function getDb() {
   const url = process.env.DATABASE_URL;

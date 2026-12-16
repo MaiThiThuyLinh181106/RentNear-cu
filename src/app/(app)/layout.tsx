@@ -1,6 +1,6 @@
 import { AuthGate } from "@/components/auth/AuthGate";
-import { BottomNav } from "@/components/BottomNav";
-import { PolicySweeper } from "@/components/PolicySweeper";
+import { BottomNav } from "@/components/ui/BottomNav";
+import { PolicySweeper } from "@/components/rent/PolicySweeper";
 
 /**
  * Khung "điện thoại": trên điện thoại chiếm toàn màn hình,

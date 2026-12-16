@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatVND, getItem, getStation } from "@/lib/catalog";
-import { confirmPickup, confirmReturn, METHOD_LABEL, orderStationId, useDemo, type Order, type Photo } from "@/lib/demo-store";
-import { initialLockers } from "@/lib/lockers";
-import { FullScreen } from "./Overlay";
-import { ItemPhoto } from "@/components/ItemPhoto";
-import { FaultReport } from "./FaultReport";
+import { formatVND, getItem, getStation } from "@/data/catalog";
+import { confirmPickup, confirmReturn, METHOD_LABEL, orderStationId, useDemo, type Order, type Photo } from "@/lib/stores/demo-store";
+import { initialLockers } from "@/data/lockers";
+import { FullScreen } from "@/components/ui/Overlay";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
+import { FaultReport } from "@/components/orders/FaultReport";
 import { shrinkImage } from "@/lib/image";
 
 type Mode = "pickup" | "return";

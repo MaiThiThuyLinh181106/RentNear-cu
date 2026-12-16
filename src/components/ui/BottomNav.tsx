@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BoxIcon, HomeIcon, MapPinIcon, UserIcon, WalletIcon } from "./Icons";
+import { BoxIcon, HomeIcon, MapPinIcon, UserIcon, WalletIcon } from "@/components/ui/Icons";
 
 const tabs = [
   { href: "/", label: "Trang chủ", Icon: HomeIcon },

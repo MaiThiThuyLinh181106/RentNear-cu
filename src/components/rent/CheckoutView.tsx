@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { formatVND, getItem, getStation } from "@/lib/catalog";
-import { currentUser, useAuth } from "@/lib/auth-store";
-import { POLICY } from "@/lib/policy";
-import { ConsentStep, IdCardStep } from "./PolicyBits";
+import { formatVND, getItem, getStation } from "@/data/catalog";
+import { currentUser, useAuth } from "@/lib/stores/auth-store";
+import { POLICY } from "@/data/policy";
+import { ConsentStep, IdCardStep } from "@/components/rent/PolicyBits";
 import {
   checkout,
   currentStation,
@@ -19,10 +19,10 @@ import {
   useHydrated,
   type Order,
   type PayMethod,
-} from "@/lib/demo-store";
+} from "@/lib/stores/demo-store";
 import { getCombo } from "@/lib/pricing";
-import { FullScreen } from "./Overlay";
-import { ItemPhoto } from "@/components/ItemPhoto";
+import { FullScreen } from "@/components/ui/Overlay";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 const METHODS: { id: PayMethod; label: string; hint: string; color: string; letter: string }[] = [
   { id: "zalopay", label: "ZaloPay", hint: "Thanh toán 1 chạm (giả lập)", color: "bg-blue-600", letter: "Z" },

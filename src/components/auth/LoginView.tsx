@@ -17,8 +17,8 @@ import {
   register,
   safeNext,
   useAuth,
-} from "@/lib/auth-store";
-import { useHydrated } from "@/lib/demo-store";
+} from "@/lib/stores/auth-store";
+import { useHydrated } from "@/lib/stores/demo-store";
 
 type Tab = "login" | "register";
 type Step = "form" | "otp";

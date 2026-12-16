@@ -1,4 +1,4 @@
-import { combos, getItem, MEMBERSHIP, type Item } from "./catalog";
+import { combos, getItem, MEMBERSHIP, type Item } from "@/data/catalog";
 
 /** Cách tính tiền một đơn thuê (giá thuê, ưu đãi, tiền cọc). Không phụ thuộc trình duyệt. */
 
