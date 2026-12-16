@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { getItem } from "@/lib/catalog";
-import { formatPhone } from "@/lib/auth-store";
-import type { Photo } from "@/lib/demo-store";
-import { ItemPhoto } from "@/components/ItemPhoto";
+import { getItem } from "@/data/catalog";
+import { formatPhone } from "@/lib/stores/auth-store";
+import type { Photo } from "@/lib/stores/demo-store";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 /** Gọi, nhắn tin SMS hoặc mở Zalo tới số của khách. */
 export function ContactButtons({ phone, message, className = "" }: { phone: string; message?: string; className?: string }) {

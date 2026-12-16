@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import { MiniAppHeader } from "@/components/MiniAppHeader";
-import { RentSheet } from "@/components/RentSheet";
-import { formatVND, getCategory, getItem, items, MEMBERSHIP, rentalsToBreakEven } from "@/lib/catalog";
-import { ItemPhoto } from "@/components/ItemPhoto";
+import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
+import { RentSheet } from "@/components/rent/RentSheet";
+import { formatVND, getCategory, getItem, items, MEMBERSHIP, rentalsToBreakEven } from "@/data/catalog";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 export function generateStaticParams() {
   return items.map((i) => ({ id: i.id }));

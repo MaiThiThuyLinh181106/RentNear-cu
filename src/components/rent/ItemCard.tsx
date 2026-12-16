@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { formatVND, type Item } from "@/lib/catalog";
-import { ItemPhoto } from "@/components/ItemPhoto";
+import { formatVND, type Item } from "@/data/catalog";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 export function ItemCard({ item }: { item: Item }) {
   return (

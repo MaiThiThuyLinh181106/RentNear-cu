@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FAULT_REASONS, reportFault, type FaultReason } from "@/lib/ops-store";
+import { FAULT_REASONS, reportFault, type FaultReason } from "@/lib/stores/ops-store";
 
 /**
  * Khách báo lỗi ngăn tủ (không mở, kẹt cửa, bẩn…). Ngăn bị khoá ngay để không ai thuê phải,

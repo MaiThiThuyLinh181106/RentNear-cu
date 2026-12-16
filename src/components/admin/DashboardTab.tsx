@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { POLICY } from "@/lib/policy";
+import { POLICY } from "@/data/policy";
 import { ContactButtons } from "./CustomerTools";
-import { categories, formatVND, getItem, getStation, stations } from "@/lib/catalog";
+import { categories, formatVND, getItem, getStation, stations } from "@/data/catalog";
 import { COSTS, FIXED_LABEL, HEAT_BLOCKS, HEAT_DAYS, MONTHLY_FIXED, buildDataset, computeStats, monthlyByStation, type Money } from "@/lib/analytics";
-import { formatDate, formatTime, METHOD_LABEL, STATUS_LABEL, useDemo } from "@/lib/demo-store";
-import { useAuth } from "@/lib/auth-store";
-import { useOps } from "@/lib/ops-store";
-import { ItemPhoto } from "@/components/ItemPhoto";
+import { formatDate, formatTime, METHOD_LABEL, STATUS_LABEL, useDemo } from "@/lib/stores/demo-store";
+import { useAuth } from "@/lib/stores/auth-store";
+import { useOps } from "@/lib/stores/ops-store";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
 import { Bar, ColorLegend, ColumnChart, Donut, GroupedColumns, Heatmap, Legend, LineChart, MoneyChart, PALETTE, shortVND, STATION_COLOR } from "./charts";
 
 const DAY = 86_400_000;

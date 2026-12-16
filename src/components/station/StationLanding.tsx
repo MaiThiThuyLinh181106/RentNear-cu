@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { getStation, items } from "@/lib/catalog";
-import { available, setStation, useDemo, useHydrated } from "@/lib/demo-store";
-import { ClockIcon, MapPinIcon, ShieldIcon } from "./Icons";
+import { getStation, items } from "@/data/catalog";
+import { available, setStation, useDemo, useHydrated } from "@/lib/stores/demo-store";
+import { ClockIcon, MapPinIcon, ShieldIcon } from "@/components/ui/Icons";
 
 /** Trang của một trạm (mã QR ở sảnh): chọn trạm đó làm trạm của người dùng rồi mời thuê. */
 export function StationLanding({ stationId }: { stationId: string }) {

@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { MiniAppHeader } from "@/components/MiniAppHeader";
-import { RentSheet } from "@/components/RentSheet";
-import { combos, formatVND, getItem } from "@/lib/catalog";
-import { ItemPhoto } from "@/components/ItemPhoto";
+import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
+import { RentSheet } from "@/components/rent/RentSheet";
+import { combos, formatVND, getItem } from "@/data/catalog";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
 
 export function generateStaticParams() {
   return combos.map((c) => ({ id: c.id }));

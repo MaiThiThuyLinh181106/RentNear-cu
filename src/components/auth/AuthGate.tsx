@@ -2,8 +2,8 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { currentUser, useAuth } from "@/lib/auth-store";
-import { useHydrated } from "@/lib/demo-store";
+import { currentUser, useAuth } from "@/lib/stores/auth-store";
+import { useHydrated } from "@/lib/stores/demo-store";
 
 /** Chỉ cho vào app khi đã đăng nhập; chưa thì chuyển sang trang đăng nhập rồi quay lại đúng trang này. */
 export function AuthGate({ children }: { children: React.ReactNode }) {

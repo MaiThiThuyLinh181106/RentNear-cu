@@ -10,11 +10,11 @@
  * đơn đông vào tối ngày thường và cuối tuần.
  */
 
-import { combos, getItem, items, stations, type CategorySlug } from "./catalog";
-import { protectionFee } from "./policy";
-import type { OrderLine, OrderStatus, PayMethod, Photo } from "./demo-store";
-import { initialLockers } from "./lockers";
-import type { RepairIssue } from "./ops-store";
+import { combos, getItem, items, stations, type CategorySlug } from "@/data/catalog";
+import { protectionFee } from "@/data/policy";
+import type { OrderLine, OrderStatus, PayMethod, Photo } from "@/lib/stores/demo-store";
+import { initialLockers } from "@/data/lockers";
+import type { RepairIssue } from "@/lib/stores/ops-store";
 
 export const SEED_DAYS = 90;
 const DAY = 86_400_000;

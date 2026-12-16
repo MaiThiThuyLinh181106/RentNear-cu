@@ -5,12 +5,12 @@
  */
 
 import { useSyncExternalStore } from "react";
-import { getItem, getStation, MEMBERSHIP, stations } from "./catalog";
-import { currentUser, currentUserId, subscribeAuth, type User } from "./auth-store";
-import { initialLockers } from "./lockers";
-import { blockedLockers, readOps } from "./ops-store";
-import { quote, type Quote } from "./pricing";
-import { isLost, lateDays as countLateDays, lateFee as computeLateFee, needsIdCheck, POLICY, protectionFee, type DamageLevel } from "./policy";
+import { getItem, getStation, MEMBERSHIP, stations } from "@/data/catalog";
+import { currentUser, currentUserId, subscribeAuth, type User } from "@/lib/stores/auth-store";
+import { initialLockers } from "@/data/lockers";
+import { blockedLockers, readOps } from "@/lib/stores/ops-store";
+import { quote, type Quote } from "@/lib/pricing";
+import { isLost, lateDays as countLateDays, lateFee as computeLateFee, needsIdCheck, POLICY, protectionFee, type DamageLevel } from "@/data/policy";
 
 export type PayMethod = "zalopay" | "momo" | "wallet";
 /** lost: quá hạn 3 ngày chưa trả, coi như mất. */

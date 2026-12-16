@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { formatVND, getItem, getStation, stations, type CategorySlug } from "@/lib/catalog";
+import { formatVND, getItem, getStation, stations, type CategorySlug } from "@/data/catalog";
 import { buildDataset } from "@/lib/analytics";
-import { fileDamageClaim, formatTime, useDemo } from "@/lib/demo-store";
-import { POLICY } from "@/lib/policy";
+import { fileDamageClaim, formatTime, useDemo } from "@/lib/stores/demo-store";
+import { POLICY } from "@/data/policy";
 import { PhotoThumb, PhotoViewer, type ViewerData } from "./CustomerTools";
 import { CustomerCases } from "./CustomerCases";
-import { initialLockers } from "@/lib/lockers";
+import { initialLockers } from "@/data/lockers";
 import {
   FAULT_REASONS,
   REPAIR_ISSUES,
@@ -21,8 +21,8 @@ import {
   useOps,
   type FaultReason,
   type RepairIssue,
-} from "@/lib/ops-store";
-import { ItemPhoto } from "@/components/ItemPhoto";
+} from "@/lib/stores/ops-store";
+import { ItemPhoto } from "@/components/ui/ItemPhoto";
 import { Bar } from "./charts";
 
 const HOUR = 3_600_000;

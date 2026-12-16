@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { CheckoutView } from "@/components/CheckoutView";
-import { MiniAppHeader } from "@/components/MiniAppHeader";
+import { CheckoutView } from "@/components/rent/CheckoutView";
+import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
 
 export const metadata: Metadata = { title: "Thanh toán – RentNear" };
 

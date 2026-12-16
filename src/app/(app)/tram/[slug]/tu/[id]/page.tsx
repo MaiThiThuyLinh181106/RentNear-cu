@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { MiniAppHeader } from "@/components/MiniAppHeader";
-import { ScanView } from "@/components/ScanView";
-import { stations } from "@/lib/catalog";
-import { initialLockers } from "@/lib/lockers";
+import { MiniAppHeader } from "@/components/ui/MiniAppHeader";
+import { ScanView } from "@/components/orders/ScanView";
+import { stations } from "@/data/catalog";
+import { initialLockers } from "@/data/lockers";
 
 /** Trang mở ra khi khách quét mã QR dán trên một ngăn tủ của một trạm: /tram/royal-city/tu/12. */
 export function generateStaticParams() {

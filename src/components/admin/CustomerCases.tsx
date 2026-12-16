@@ -1,7 +1,7 @@
 "use client";
 
-import { formatVND, getItem, getStation } from "@/lib/catalog";
-import { allUsers, formatPhone } from "@/lib/auth-store";
+import { formatVND, getItem, getStation } from "@/data/catalog";
+import { allUsers, formatPhone } from "@/lib/stores/auth-store";
 import {
   CLAIM_LABEL,
   formatTime,
@@ -12,8 +12,8 @@ import {
   unlockAccount,
   type Claim,
   type Order,
-} from "@/lib/demo-store";
-import { POLICY } from "@/lib/policy";
+} from "@/lib/stores/demo-store";
+import { POLICY } from "@/data/policy";
 import { ContactButtons, PhotoThumb, type ViewerData } from "./CustomerTools";
 
 /**

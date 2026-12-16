@@ -3,10 +3,10 @@
  * Dùng chung cho trang quản trị và trang quét QR trên từng ngăn tủ.
  */
 
-import { getItem, type LockerSize } from "./catalog";
-import { activeOrders, orderStationId, type DemoState, type Order } from "./demo-store";
-import { initialLockers } from "./lockers";
-import { blockedLockers, readOps } from "./ops-store";
+import { getItem, type LockerSize } from "@/data/catalog";
+import { activeOrders, orderStationId, type DemoState, type Order } from "@/lib/stores/demo-store";
+import { initialLockers } from "@/data/lockers";
+import { blockedLockers, readOps } from "@/lib/stores/ops-store";
 
 export type SlotStatus = "stocked" | "waiting" | "out" | "blocked" | "empty";
 

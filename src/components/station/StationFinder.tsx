@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { items, stations, type Station } from "@/lib/catalog";
-import { available, setStation, useDemo, useHydrated } from "@/lib/demo-store";
+import { items, stations, type Station } from "@/data/catalog";
+import { available, setStation, useDemo, useHydrated } from "@/lib/stores/demo-store";
 import { distanceKm, formatKm } from "@/lib/station";
-import { ClockIcon, LocateIcon, MapPinIcon, RouteIcon } from "./Icons";
-import { StationMap } from "./StationMap";
+import { ClockIcon, LocateIcon, MapPinIcon, RouteIcon } from "@/components/ui/Icons";
+import { StationMap } from "@/components/station/StationMap";
 
 type LatLng = { lat: number; lng: number };
 type GeoState = "idle" | "locating" | "found" | "denied" | "unsupported";

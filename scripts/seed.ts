@@ -6,8 +6,8 @@
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "../src/db/schema";
-import { items as catalogItems } from "../src/lib/catalog";
-import { initialLockers } from "../src/lib/lockers";
+import { items as catalogItems } from "../src/data/catalog";
+import { initialLockers } from "../src/data/lockers";
 
 try {
   process.loadEnvFile(".env.local");
